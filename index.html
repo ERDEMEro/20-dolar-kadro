@@ -1,6 +1,5 @@
-<!doctype html><html lang="tr"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html lang="tr"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><meta name="robots" content="noindex,nofollow"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0f1424"><link rel="icon" type="image/png" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="20 Dolar Kadro"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"></head><body>
 <title>20 Dolar Kadro</title>
-<meta name="robots" content="noindex,nofollow">
 <meta name="claude:search" content="20 Dolar Kadro, aynı ekranda 2–6 kişiyle ya da bilgisayar oyunculara karşı oynanan bir açık artırma kart oyunu: slot başına 4$ bütçeyle sırayla teklif verip gücü gizli kartlardan 3–5 kişilik kadro kurulur. Dürbün ve Veto jokerleri, hamle süresi, geri alma, son maçlar listesi ve paylaşılabilir tema kodları var. Futbol kulüpleri, Türkçe rap, Pokémon, İtalyan brainrot, dinozorlar, dünya şehirleri ve icatlar gibi 180 hazır tema ya da kendi kartların seçilebilir; kartlarda görsel, kategori ve kısa bilgi notu var, oyuncu kendi resmini de ekleyebilir. Koyu lacivert zeminde renkli oyuncu panelleri, altın teklifler. Auction draft, kadro kurma, hot-seat parti oyunu.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;600;700&display=swap">
@@ -520,6 +519,34 @@ textarea.input.code{min-height:0;font:500 .78rem/1.4 ui-monospace,Consolas,monos
 .bulk-list small{display:block;font-size:.72rem;color:var(--money);margin-top:2px}
 .bulk-list small.ok{color:var(--muted)}
 .bulk-list .ghost{padding:4px 9px}
+.rx-bar{display:flex;gap:6px;overflow-x:auto;padding:8px 2px 2px;scrollbar-width:none;justify-content:safe center}
+.rx-bar::-webkit-scrollbar{display:none}
+.rx-btn{flex:none;min-height:40px;padding:6px 13px;border-radius:999px;border:1px solid var(--line);background:var(--surface-2);color:var(--fg);font:inherit;font-weight:700;font-size:.92rem;cursor:pointer}
+.rx-btn:active{transform:scale(.93)}
+.rx-fly{position:fixed;bottom:14vh;z-index:70;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:3px;animation:rxUp 2.6s ease-out forwards}
+.rx-fly b{font:800 clamp(1.5rem,4.6vw,2.8rem)/1.1 var(--font-display);padding:6px 16px;border-radius:18px;background:var(--c);color:var(--on-c);box-shadow:0 8px 28px rgba(0,0,0,.35);white-space:nowrap}
+.rx-fly.emo b{background:none;box-shadow:none;font-size:clamp(2.6rem,9vw,5rem);padding:0}
+.rx-fly span{font-size:.8rem;font-weight:800;color:var(--c);background:var(--surface);border:1px solid var(--c);border-radius:999px;padding:1px 9px;white-space:nowrap}
+@keyframes rxUp{0%{transform:translateY(30px) scale(.6);opacity:0}12%{transform:translateY(0) scale(1.08);opacity:1}20%{transform:translateY(-6px) scale(1)}80%{opacity:1}100%{transform:translateY(-46vh) scale(.96);opacity:0}}
+@keyframes rxStill{0%,88%{opacity:1}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.rx-fly{animation:rxStill 2.6s linear forwards}}
+.ttl{display:flex;flex-direction:column;gap:2px;margin:-2px 0 2px}
+.ttl b{align-self:flex-start;font-size:.8rem;padding:2px 10px;border-radius:999px;background:var(--c-soft);color:var(--c);border:1px solid var(--c)}
+.ttl span{font-size:.76rem;color:var(--muted);overflow-wrap:anywhere}
+.res-out{display:flex;flex-direction:column;align-items:center;gap:12px;margin-top:12px}
+.res-img{display:block;width:min(360px,100%);height:auto;border-radius:14px;border:1px solid var(--line);box-shadow:var(--shadow)}
+.res-btns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.res-btns .btn{width:auto;padding:11px 24px}
+button.net-chip{font-family:inherit;cursor:pointer}
+button.net-chip:hover{filter:brightness(1.12)}
+.ni-box{text-align:center}
+.ni-code{font:800 clamp(2rem,8vw,3.2rem)/1 var(--font-display);letter-spacing:.18em;color:var(--money)}
+.ni-qr{width:min(58vw,250px);height:min(58vw,250px);margin:0 auto;background:#fff;border-radius:12px;padding:8px}
+.ni-qr[hidden]{display:none}
+.ni-qr svg{display:block;width:100%;height:100%}
+.ni-seats{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;text-align:left}
+.ni-seats li{display:flex;justify-content:space-between;gap:10px;font-size:.86rem;padding:5px 10px;border-radius:9px;background:var(--surface-2);border-left:4px solid var(--c)}
+.ni-seats span{color:var(--muted);text-align:right}
 .net-box{border:1.5px dashed var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px}
 .net-box[hidden]{display:none}
 .net-off{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
@@ -6687,13 +6714,13 @@ function refreshPics(){
 
 /* ---- açılır pencereler: açıkken oyun durur ---- */
 function modalOpen(){if(!modalPaused){modalPaused=true; pauseAll()}}
-function modalClose(){if(modalPaused&&!picCtx&&!bulkCtx&&!peekOpen){modalPaused=false; resumeAll()}}
+function modalClose(){if(modalPaused&&!picCtx&&!bulkCtx&&!peekOpen&&!document.getElementById('netInfo')){modalPaused=false; resumeAll()}}
 function topModal(){var ms=document.querySelectorAll('.pic-modal');return ms.length?ms[ms.length-1]:null}
 document.addEventListener('keydown',function(e){
   var m=topModal(); if(!m) return;
   if(e.key==='Escape'){
     e.preventDefault(); e.stopPropagation();
-    if(m.id==='bulkModal') closeBulk(); else if(m.id==='peekModal') closePeek(); else closePic();
+    if(m.id==='bulkModal') closeBulk(); else if(m.id==='peekModal') closePeek(); else if(m.id==='netInfo') closeNetInfo(); else closePic();
     return;
   }
   if(e.key==='Tab'){
@@ -7380,6 +7407,8 @@ function netHostMsg(m){
     if(seat>=0&&NET.own[seat]===cid&&state.screen==='setup'){netSetName(seat,m.name); save()}
   }else if(t==='act'){
     if(seat>=0&&NET.own[seat]===cid) netDoAct(seat,String(m.a),m.v,String(m.k==null?'':m.k));
+  }else if(t==='rx'){
+    if(seat>=0&&NET.own[seat]===cid) rxHost(seat,m.i|0);
   }
 }
 /* Ana ekranda sırası gelen koltuk telefondan oynuyorsa koltuk numarası, değilse -1. */
@@ -7399,7 +7428,7 @@ function netBadge(i){
   return '<span class="net-b'+(on?' on':'')+'" title="'+(on?'Telefonu bağlı':'Telefon bağlantısı koptu')+'">'+PHONE_ICON+'<span class="sr">'+(on?'Telefonu bağlı':'Telefon bağlantısı koptu')+'</span></span>';
 }
 function netChipHTML(){
-  if(netHost()) return '<span class="series-chip net-chip" title="Telefonla katılma açık · oda kodu">'+PHONE_ICON+' '+esc(NET.code)+' · '+netCount()+'</span>';
+  if(netHost()) return '<button type="button" class="series-chip net-chip" data-act="netInfo" title="Oda bilgisi ve karekod" aria-label="Oda '+esc(NET.code)+', '+netCount()+' telefon bağlı. Oda bilgisini aç">'+PHONE_ICON+' '+esc(NET.code)+' · '+netCount()+'</button>';
   if(netClient()&&NET.has) return '<span class="series-chip net-chip">'+PHONE_ICON+' '+esc(NET.seat>=0&&state.players[NET.seat]?state.players[NET.seat].name:'İzleyici')+'</span>';
   return '';
 }
@@ -7414,8 +7443,9 @@ function netBoxHTML(){
     '<div class="net-btns"><button type="button" class="ghost" data-act="netCopy">Bağlantıyı kopyala</button>'+(navigator.share?'<button type="button" class="ghost" data-act="netShare">Paylaş</button>':'')+'</div>'+
     '<p class="pic-msg" id="netMsg" role="status" aria-live="polite"></p></div></div>';
 }
-function netQrDraw(){
-  var q=$('#netQr'); if(!q) return;
+function netQrDraw(){netQrInto($('#netQr'))}
+function netQrInto(q){
+  if(!q) return;
   try{
     if(typeof window.qrcode!=='function'){q.hidden=true; return}
     var qr=window.qrcode(0,'M'); qr.addData(netLink()); qr.make();
@@ -7441,7 +7471,8 @@ function netUI(){
   var b=$('#netBox'), i, el;
   if(b){var h=netBoxHTML(); if(NET.boxSig!==h){NET.boxSig=h; b.innerHTML=h; b.hidden=!h; if(netHost()) netQrDraw()}}
   for(i=0;i<MAX_P;i++){el=$('#nb'+i); if(el) el.innerHTML=netBadge(i)}
-  el=$('#netChip'); if(el) el.innerHTML=netChipHTML();
+  el=$('#netChip'); if(el){var ch=netChipHTML(); if(NET.chipSig!==ch||!el.firstChild){NET.chipSig=ch; el.innerHTML=ch}}
+  el=$('#niSeats'); if(el) el.innerHTML=niSeatsHTML();
   if(state.screen==='game'&&state.cur&&app.dataset.screen==='game'&&netWaitSeat()!==NET.remShown) renderCtrl();
 }
 function netMsg(t,err){var m=$('#netMsg'); if(m){m.textContent=t||''; m.className='pic-msg'+(err?' err':'')}}
@@ -7470,7 +7501,8 @@ function netAct(a,v){
 function netClientClick(act,b){
   var cur=state.cur, me=NET.seat, i;
   switch(act){
-    case 'sound': case 'fs': case 'copyResult': case 'reveal': case 'sealAdj': case 'sealSet': return false;
+    case 'sound': case 'fs': case 'copyResult': case 'reveal': case 'sealAdj': case 'sealSet': case 'shareImg': case 'imgShare': case 'imgSave': return false;
+    case 'rx': rxSend(+b.dataset.i); return true;
     case 'raise': case 'pass': case 'take': case 'skip': case 'veto': case 'peek':
       if(NET.has&&cur&&me>=0&&actor()===me&&Date.now()>=guardUntil&&!NET.pz) netAct(act,act==='raise'?+b.dataset.inc:null);
       return true;
@@ -7513,6 +7545,7 @@ function netClientMsg(m){
     clearTimers(); state=freshState(); netRenderClient(); return;
   }
   if(m.t==='hb'){if((m.n|0)!==NET.last) netHello(); netPill(); return}
+  if(m.t==='rx'){if(NET.has&&(m.seat|0)!==NET.seat) rxShow(m.seat|0,m.i|0); return}
   if(m.t!=='s'||!m.lobby||!Array.isArray(m.lobby.seats)) return;
   var n=m.n|0; if(n<NET.last&&NET.last-n<500) return;
   NET.last=n; NET.closed=false; NET.lobby=m.lobby;
@@ -7580,7 +7613,7 @@ function netRenderClient(){
   if(!NET.has||state.screen==='setup'||NET.pick||(NET.seat<0&&!NET.watch)){renderLobby(); wakeOff()}
   else if(state.screen==='game'){renderGame(); wakeOn(); var ch=$('#netChip'); if(ch) ch.innerHTML=netChipHTML()}
   else renderEnd();
-  fitScreen(); netPill();
+  rxFill(); fitScreen(); netPill();
 }
 function netBoot(){
   if(!netOK()) return;
@@ -7925,7 +7958,8 @@ function renderSetup(){
       '<li>Kartlardaki görsellerin kaynağı her kartın altında yazar; “Temsili” yazanlar kartın kendisini değil konusunu gösterir. Kamera düğmesiyle karta kendi resmini ekleyebilir, tema detayındaki “Toplu resim ekle” ile birçok resmi birden yükleyebilir, “Yedekle” ile eklediklerini başka cihaza taşıyabilirsin. Tema kapak çizimlerinin hepsi bu oyun için yapıldı.</li>'+
       '<li>Bilgisayar oyuncular kartların gizli gücünü tahmin ederek oynar. Zorluk arttıkça tahminleri isabetli, harcamaları disiplinli olur. Her birinin bir kişiliği vardır (cimri, hırslı, sabırlı, kumarbaz, blöfçü, dengeli); kişilik oyun tarzını ve repliklerini değiştirir, zorluğu belirgin biçimde değiştirmez. Jokerleri yoktur.</li>'+
       '<li>Klavye: <b>1</b> / <b>2</b> / <b>3</b> ile +1$ / +2$ / +5$, <b>P</b> pas, <b>A</b> kartı al, <b>G</b> geç, <b>D</b> Dürbün, <b>V</b> Veto, <b>Z</b> geri al. Kapalı zarfta <b>↑</b> / <b>↓</b> teklifi değiştirir, <b>Enter</b> zarfı kapatır.</li>'+
-      (netOK()?'<li><b>Telefonla katılma</b> açılınca bir oda kodu ve bağlantı oluşur. Arkadaşların bağlantıyı kendi telefonunda açıp koltuğunu seçer; teklif, pas, Dürbün ve kapalı zarf kendi telefonundan yapılır, bu ekran ortak tahta olur. Kapalı zarfta herkes aynı anda yazabilir. Telefonu kopan oyuncunun sırası bu ekrandan oynanabilir.</li>':'')+
+      (netOK()?'<li><b>Telefonla katılma</b> açılınca bir oda kodu ve bağlantı oluşur. Arkadaşların bağlantıyı kendi telefonunda açıp koltuğunu seçer; teklif, pas, Dürbün ve kapalı zarf kendi telefonundan yapılır, bu ekran ortak tahta olur. Kapalı zarfta herkes aynı anda yazabilir. Telefonu kopan oyuncunun sırası bu ekrandan oynanabilir. Telefondan gönderilen tepkiler (😂, “Kazık!”, “Blöf!”…) herkesin ekranında uçuşur. Oyun sırasında üstteki oda çipine basınca karekod ve oda kodu büyük açılır; geç gelen de katılabilir.</li>':'')+
+      '<li>Maç sonunda her oyuncu maçtaki oyununa göre bir <b>unvan</b> alır (Kelepirci, Para Babası, Kazık Yiyen…). <b>Sonuç resmi</b> düğmesi, gruba atılabilecek hazır bir sonuç görseli üretir.</li>'+
       '<li>Kendi temanı kaydedebilir, “Kod oluştur” ile arkadaşına gönderebilirsin. Aynı oyuncularla art arda oynanan maçlar seri skoru olarak, biten maçlar “Son maçlar” listesinde tutulur. Oyun yarıda kalırsa sayfayı yeniden açınca kaldığın yerden devam eder.</li>'+
     '</ul></details>'+
     (hist.length?'<details class="how" id="histBox"><summary>Son maçlar ('+hist.length+')</summary><div class="hist-body" id="histBody">'+historyHTML()+'</div></details>':'')+
@@ -8463,6 +8497,7 @@ function gameSkeleton(){
         '<div id="cardWrap"></div>'+
         '<div id="bidWrap"></div>'+
         '<div id="ctrlWrap" aria-live="polite"></div>'+
+        '<div id="rxWrap"></div>'+
         '<p class="rule-note">Skor = gizli güçlerin toplamı + kalan bütçe × 3. Güçler oyun sonunda açılır.</p>'+
       '</main>'+
       '<div class="pcol">'+R+'</div>'+
@@ -8734,7 +8769,7 @@ function renderEnd(){
         items+='<li class="eitem empty"><span>Boş slot</span><span class="pw on" style="color:var(--muted)">0</span></li>';
       }
     }
-    return '<section class="ecol" id="ecol'+i+'" data-p="'+i+'" style="'+pv(i)+'"><h2><span class="place" id="place'+i+'"></span>'+esc(pl.name)+'</h2><ul class="elist">'+items+'</ul>'+
+    return '<section class="ecol" id="ecol'+i+'" data-p="'+i+'" style="'+pv(i)+'"><h2><span class="place" id="place'+i+'"></span>'+esc(pl.name)+'</h2><div class="ttl" id="ttl'+i+'" hidden></div><ul class="elist">'+items+'</ul>'+
       '<dl class="calc"><div><dt>Güç toplamı</dt><dd id="psum'+i+'">?</dd></div>'+
       (pl.fees?'<div><dt>Ödenen geçiş ücreti</dt><dd>'+pl.fees+'$</dd></div>':'')+(sc[i].gold?'<div><dt>Altın kart bonusu</dt><dd>+'+sc[i].gold+'</dd></div>':'')+'<div><dt>Kalan bütçe</dt><dd>'+pl.budget+'$ × '+BONUS+' = '+sc[i].bonus+'</dd></div><div class="sum"><dt>Toplam</dt><dd id="tot'+i+'">?</dd></div></dl></section>';
   }).join('');
@@ -8745,9 +8780,11 @@ function renderEnd(){
       '<button class="ghost" id="revealBtn" data-act="reveal">Hepsini hemen aç</button>'+
       '<button class="btn gold" id="againBtn" data-act="rematch" hidden>Rövanş</button>'+
       '<button class="btn pass" id="menuBtn" data-act="again" hidden style="width:auto;padding:12px 24px">Menüye dön</button>'+
+      '<button class="ghost" id="imgBtn" data-act="shareImg" hidden style="align-self:center">Sonuç resmi</button>'+
       '<button class="ghost" id="copyBtn" data-act="copyResult" hidden style="align-self:center">Sonucu kopyala</button>'+
       soundBtn(' style="align-self:center"')+
     '</div>'+
+    '<div id="rxWrap"></div>'+
     '<p class="pic-msg copy-msg" id="copyMsg" role="status" aria-live="polite"></p><div id="copyOut"></div>'+
     '<section class="summary" id="summary" hidden></section>'+
   '</div>';
@@ -8873,6 +8910,8 @@ function finalizeEnd(sc){
     else sub+=' · fark '+(sc[w].total-sc[R.order[1]].total)+' puan';
   }
   winners.forEach(function(i){$('#ecol'+i).classList.add('win')});
+  var TT=titlesOf();
+  Pl.forEach(function(_,i){var te=$('#ttl'+i); if(te&&TT[i]){te.innerHTML='<b>'+esc(TT[i].t)+'</b><span>'+esc(TT[i].s)+'</span>'; te.hidden=false}});
   if(!state.counted&&!netClient()){
     if(state.series&&Array.isArray(state.series.wins)){
       if(draw) state.series.draws++;
@@ -8886,7 +8925,7 @@ function finalizeEnd(sc){
   $('#seriesBox').innerHTML=seriesLine();
   $('#endSub').textContent='Skor = gizli güçlerin toplamı + kalan bütçe × '+BONUS+(state.settings&&state.settings.events?' + altın kart bonusu':'')+'. Eşitlikte toplam güç, sonra en güçlü kart belirler.';
   var sm=$('#summary'); sm.innerHTML=summaryHTML(); sm.hidden=false;
-  $('#revealBtn').hidden=true; $('#againBtn').hidden=netClient(); $('#menuBtn').hidden=netClient(); $('#copyBtn').hidden=false;
+  $('#revealBtn').hidden=true; $('#againBtn').hidden=netClient(); $('#menuBtn').hidden=netClient(); $('#copyBtn').hidden=false; $('#imgBtn').hidden=false;
   if(netClient()) $('#endSub').textContent+=' Kurucu yeni oyunu başlatınca burada açılır.';
   state.revealed=true;
   if(!state.celebrated){
@@ -8899,11 +8938,12 @@ function finalizeEnd(sc){
   save();
 }
 function resultText(){
-  var Pl=state.players, sc=Pl.map(scoreOf), R=rankOf(sc), TM=teamsOn()?teamResult(sc):null, lines=['20 Dolar Kadro · '+state.themeName+' · '+fmtDate(Date.now())];
+  var Pl=state.players, sc=Pl.map(scoreOf), R=rankOf(sc), TM=teamsOn()?teamResult(sc):null, TT=titlesOf(), lines=['20 Dolar Kadro · '+state.themeName+' · '+fmtDate(Date.now())];
   R.order.forEach(function(i){
     var pl=Pl[i];
     lines.push((TM?(teamOf(i)?'B':'A')+' · ':R.place[i]+'. ')+pl.name+(pl.cpu?' (bilgisayar, '+(DIFF[pl.diff]||DIFF.normal).label+')':'')+': '+sc[i].total+' puan (güç '+sc[i].power+' + kalan '+pl.budget+'$ × '+BONUS+(sc[i].gold?' + altın kart '+sc[i].gold:'')+')');
     lines.push('   '+(pl.squad.length?pl.squad.map(function(s){return s.card.n+' '+s.card.p+' ('+(s.price?s.price+'$':'ücretsiz')+')'}).join(', '):'kadro boş'));
+    if(TT[i]) lines.push('   Unvan: '+TT[i].t+' ('+TT[i].s+')');
   });
   if(TM){
     lines.push(TM.T.map(function(o){return teamName(o.t)+' '+o.total}).join(' · '));
@@ -8918,6 +8958,210 @@ function copyResult(){
     if(m){m.textContent='Panoya kopyalanamadı; aşağıdaki metni seçip kopyala.'; m.className='pic-msg copy-msg err'}
     if(o){o.innerHTML='<textarea class="input" readonly rows="8" aria-label="Sonuç metni"></textarea>'; var ta=o.firstChild; ta.value=txt; ta.focus(); ta.select()}
   });
+}
+
+/* ---------- unvanlar ---------- */
+/* Maç sonunda her oyuncuya, maçtaki davranışına göre tek bir unvan. Yalnızca state'ten hesaplanır;
+   ana ekran ve telefonlar aynı sonucu bulur. */
+function titlesOf(){
+  var Pl=state.players, L=state.log||[], out=Pl.map(function(){return null}), i;
+  var sold=L.filter(function(e){return e.kind==='sold'&&e.w!=null&&Pl[e.w]}).map(function(e){return {e:e,v:e.p-e.price*BONUS}});
+  function give(k,t,s){if(k>=0&&out[k]==null){out[k]={t:t,s:s}; return true} return false}
+  function uniq(vals,min){
+    var b=-1,bv=-Infinity,tie=false;
+    vals.forEach(function(v,k){if(out[k]!=null) return; if(v>bv){bv=v;b=k;tie=false}else if(v===bv) tie=true});
+    return b>=0&&!tie&&bv>=min?b:-1;
+  }
+  var spent=Pl.map(function(pl){return pl.squad.reduce(function(a,s){return a+s.price},0)+(pl.fees||0)});
+  var free=Pl.map(function(pl){return pl.squad.filter(function(s){return !s.price}).length});
+  var star=null; sold.forEach(function(d){if(!star||d.e.p>star.e.p) star=d});
+  if(star) give(star.e.w,'Yıldız Avcısı','maçın en güçlü kartı: '+star.e.n+' ('+star.e.p+')');
+  sold.slice().sort(function(a,b){return b.v-a.v}).slice(0,3).some(function(d){
+    return give(d.e.w,'Kelepirci',d.e.n+': güç '+d.e.p+', '+(d.e.price?d.e.price+'$':'bedava'));
+  });
+  sold.filter(function(d){return d.e.price>=3&&d.v<40}).sort(function(a,b){return a.v-b.v}).slice(0,2).some(function(d){
+    return give(d.e.w,'Kazık Yiyen',d.e.n+': '+d.e.price+'$ verdi, güç '+d.e.p);
+  });
+  i=uniq(spent,1); if(i>=0) give(i,'Para Babası','toplam '+spent[i]+'$ harcadı');
+  i=uniq(Pl.map(function(p){return p.budget}),3); if(i>=0) give(i,'Cimri',Pl[i].budget+'$ cebinde kaldı');
+  i=uniq(Pl.map(function(p){return p.bids||0}),4); if(i>=0) give(i,'Artırma Canavarı',Pl[i].bids+' kez teklif verdi');
+  i=uniq(free,2); if(i>=0) give(i,'Beleşçi',free[i]+' kartı bedavaya aldı');
+  i=uniq(Pl.map(function(p){return p.fees||0}),1); if(i>=0) give(i,'Geçiş Ücreti Kralı',Pl[i].fees+'$ geçiş ücreti ödedi');
+  i=uniq(Pl.map(function(p){return p.used?p.used.length:0}),2); if(i>=0) give(i,'Joker Ustası','iki jokerini de kullandı');
+  i=uniq(Pl.map(function(p){return -(p.bids||0)}),-2); if(i>=0) give(i,'Sessiz Derinden',(Pl[i].bids||0)+' teklifle idare etti');
+  /* Kimseyle yarışmayan unvanlar: yukarıdakilerden pay alamayanlara. */
+  Pl.forEach(function(pl,k){
+    if(out[k]) return;
+    var top=null, low=null;
+    pl.squad.forEach(function(s){if(!top||s.card.p>top.card.p) top=s; if(!low||s.card.p<low.card.p) low=s});
+    if(!top) give(k,'Seyirci','kadro kuramadı');
+    else if(top.card.p>=90) give(k,'Yıldız Sahibi','kadrosunda '+top.card.n+' ('+top.card.p+') var');
+    else if(pl.budget===0) give(k,'Son Kuruşuna Kadar','cebinde tek dolar bırakmadı');
+    else if(low.card.p<55) give(k,'Şansına Küsen',low.card.n+' yalnızca '+low.card.p+' çıktı');
+    else if(spent[k]<=Math.max(2,pl.squad.length)) give(k,'Ucuzcu','kadroyu '+spent[k]+'$’a kurdu');
+    else give(k,'Dengeli Kadro','göze batmadan oynadı');
+  });
+  return out;
+}
+
+/* ---------- sonuç resmi ---------- */
+/* Maç sonucunu paylaşılabilir bir resme çizer. Kart görselleri kullanılmaz; yalnızca yazı ve renk. */
+var RES_IMG=null, RES_COL=['#ff6b8f','#3fd8e8','#9be15d','#ff9f4d','#b69cff','#5b9dff'];
+function resultCanvas(){
+  var Pl=state.players, sc=Pl.map(scoreOf), R=rankOf(sc), TM=teamsOn()?teamResult(sc):null, T=titlesOf(), n=Pl.length;
+  var W=1080, rowH=n<=4?236:168, top=452, H=top+n*rowH+128, pad=56;
+  var cv=document.createElement('canvas'); cv.width=W; cv.height=H;
+  var x=cv.getContext('2d'), F='system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif';
+  function font(w,s){x.font=w+' '+s+'px '+F}
+  function fit(t,max){
+    t=String(t); if(x.measureText(t).width<=max) return t;
+    while(t.length>1&&x.measureText(t+'…').width>max) t=t.slice(0,-1);
+    return t.replace(/[\s·,]+$/,'')+'…';
+  }
+  function box(l,t,w,h,r){x.beginPath();x.moveTo(l+r,t);x.arcTo(l+w,t,l+w,t+h,r);x.arcTo(l+w,t+h,l,t+h,r);x.arcTo(l,t+h,l,t,r);x.arcTo(l,t,l+w,t,r);x.closePath()}
+  var g=x.createLinearGradient(0,0,W,H); g.addColorStop(0,'#131a30'); g.addColorStop(1,'#0b0f1c');
+  x.fillStyle=g; x.fillRect(0,0,W,H);
+  x.textBaseline='alphabetic'; x.textAlign='left';
+  font(800,34); x.fillStyle='#ffc94d'; x.fillText('20 DOLAR KADRO',pad,96);
+  x.textAlign='right'; font(600,28); x.fillStyle='#9fa7c9'; x.fillText(fmtDate(Date.now()),W-pad,96); x.textAlign='left';
+  font(800,64); x.fillStyle='#eef0fa'; x.fillText(fit(state.themeName||'',W-pad*2),pad,186);
+  var draw=false, wcol='#ffc94d', vt, vs='';
+  if(TM){
+    if(TM.w<0){draw=true; vt='Takımlar berabere!'}
+    else{vt=teamName(TM.w)+' kazandı!'; wcol=RES_COL[TM.T[TM.w].m[0]%RES_COL.length]; vs=TM.T.map(function(o){return teamName(o.t)+' '+o.total}).join('  ·  ')}
+  }else if(R.w<0){draw=true; vt='Berabere!'}
+  else{
+    vt=Pl[R.w].name+' kazandı!'; wcol=RES_COL[R.w%RES_COL.length];
+    vs=R.by?'puanlar eşit, '+(R.by==='power'?'toplam güç':'en güçlü kart')+' belirledi':n>1?(sc[R.w].total-sc[R.order[1]].total)+' puan farkla':'';
+  }
+  box(pad,236,W-pad*2,168,28); x.fillStyle=wcol; x.globalAlpha=.16; x.fill(); x.globalAlpha=1; x.strokeStyle=wcol; x.lineWidth=3; x.stroke();
+  x.textAlign='center'; font(800,66); x.fillStyle=wcol; x.fillText(fit(vt,W-pad*2-48),W/2,vs?316:342);
+  if(vs){font(600,30); x.fillStyle='#eef0fa'; x.fillText(fit(vs,W-pad*2-48),W/2,368)}
+  x.textAlign='left';
+  R.order.forEach(function(i,k){
+    var pl=Pl[i], y=top+k*rowH, col=RES_COL[i%RES_COL.length], h=rowH-20;
+    box(pad,y,W-pad*2,h,24); x.fillStyle='#171d32'; x.fill(); x.strokeStyle='#2f3a60'; x.lineWidth=2; x.stroke();
+    x.fillStyle=col; box(pad,y,14,h,7); x.fill();
+    font(800,56); x.fillStyle=col; x.textAlign='center';
+    x.fillText(TM?(teamOf(i)?'B':'A'):String(R.place[i]),pad+70,y+h/2+20); x.textAlign='left';
+    var lx=pad+128, rw=220, mw=W-pad*2-128-rw-24;
+    font(800,44); x.fillStyle='#eef0fa'; x.fillText(fit(pl.name,mw),lx,y+60);
+    font(800,30); x.fillStyle='#ffc94d'; x.fillText(fit(T[i].t,mw),lx,y+102);
+    font(500,25); x.fillStyle='#d5d9ee'; x.fillText(fit(T[i].s,W-pad*2-128-36),lx,y+138);
+    if(n<=4){
+      var cards=pl.squad.slice().sort(function(a,b){return b.card.p-a.card.p}).map(function(s){return s.card.n+' '+s.card.p}).join(' · ')||'kadro boş';
+      font(500,23); x.fillStyle='#9fa7c9'; x.fillText(fit(cards,W-pad*2-128-36),lx,y+178);
+    }
+    x.textAlign='right'; font(800,64); x.fillStyle='#eef0fa'; x.fillText(String(sc[i].total),W-pad-28,y+70);
+    font(500,24); x.fillStyle='#9fa7c9'; x.fillText('güç '+sc[i].power+' + '+pl.budget+'$×'+BONUS+(sc[i].gold?' + '+sc[i].gold:''),W-pad-28,y+104);
+    x.textAlign='left';
+  });
+  x.textAlign='center'; font(600,26); x.fillStyle='#9fa7c9';
+  var site=netOK()&&/^https?:$/.test(location.protocol)&&!/^(localhost|127\.|192\.168\.|\[)/.test(location.host)?(location.host+location.pathname).replace(/\/$/,''):'';
+  x.fillText('Açık artırmayla kadro kurma oyunu'+(site?'  ·  '+site:''),W/2,H-56);
+  return cv;
+}
+function resMsg(t,err){var m=$('#copyMsg'); if(m){m.textContent=t||''; m.className='pic-msg copy-msg'+(err?' err':'')}}
+function resFile(){try{return RES_IMG?new File([RES_IMG.blob],RES_IMG.name,{type:'image/png'}):null}catch(e){return null}}
+function makeResultImage(){
+  var o=$('#copyOut'), cv;
+  try{cv=resultCanvas()}catch(e){resMsg('Sonuç resmi hazırlanamadı.',true); return}
+  cv.toBlob(function(blob){
+    if(!blob){resMsg('Sonuç resmi hazırlanamadı.',true); return}
+    if(RES_IMG) try{URL.revokeObjectURL(RES_IMG.url)}catch(e){}
+    RES_IMG={blob:blob,name:'20-dolar-kadro-sonuc-'+dateStamp()+'.png',url:URL.createObjectURL(blob)};
+    var f=resFile(), can=false;
+    try{can=!!(f&&navigator.canShare&&navigator.canShare({files:[f]}))}catch(e){}
+    if(o){
+      o.innerHTML='<div class="res-out"><img class="res-img" alt="Maç sonucu resmi"><div class="res-btns">'+(can?'<button type="button" class="btn gold" data-act="imgShare">Paylaş</button>':'')+
+        '<button type="button" class="'+(can?'ghost':'btn gold')+'" data-act="imgSave">Resmi indir</button></div></div>';
+      o.querySelector('img').src=RES_IMG.url;
+      try{o.scrollIntoView({block:'nearest',behavior:reduced()?'auto':'smooth'})}catch(e){}
+    }
+    resMsg('Sonuç resmi hazır. '+(can?'Paylaş ya da indir; ':'İndir; ')+'telefonda resme basılı tutup da kaydedebilirsin.');
+  },'image/png');
+}
+function shareResultImage(){
+  var f=resFile(); if(!f) return;
+  try{navigator.share({files:[f],title:'20 Dolar Kadro'}).catch(function(e){if(!e||e.name!=='AbortError') resMsg('Paylaşılamadı; “Resmi indir”i kullan.',true)})}
+  catch(e){resMsg('Paylaşılamadı; “Resmi indir”i kullan.',true)}
+}
+function saveResultImage(){
+  if(!RES_IMG) return;
+  var blob=RES_IMG.blob, name=RES_IMG.name;
+  function plain(){
+    try{var a=document.createElement('a'); a.href=RES_IMG.url; a.download=name; document.body.appendChild(a); a.click(); a.remove(); resMsg('Resim indirildi: '+name)}
+    catch(e){resMsg('İndirilemedi; resme basılı tutup kaydet.',true)}
+  }
+  var cl=window.claude;
+  if(cl&&typeof cl.use==='function'){
+    Promise.resolve(cl.use('downloads')).then(function(dl){
+      if(!dl){resMsg('Burada indirilemiyor; resme basılı tutup kaydet.',true); return}
+      return dl.save({filename:name,data:blob}).then(function(){resMsg('Resim kaydedildi: '+name)},function(err){
+        resMsg(err&&err.code==='declined'?'İndirme iptal edildi.':'Burada indirilemiyor; resme basılı tutup kaydet.',!(err&&err.code==='declined'));
+      });
+    },function(){resMsg('Burada indirilemiyor; resme basılı tutup kaydet.',true)});
+  }else plain();
+}
+
+/* ---------- tepkiler (telefonla katılmada) ---------- */
+var REACTS=['😂','🔥','😱','👏','Kazık!','Blöf!','Helal!','Pahalı!'], rxLast=0, rxSeen={};
+function rxBarHTML(){
+  return '<div class="rx-bar" role="group" aria-label="Tepki gönder">'+REACTS.map(function(r,i){return '<button type="button" class="rx-btn" data-act="rx" data-i="'+i+'">'+r+'</button>'}).join('')+'</div>';
+}
+function rxFill(){
+  var w=$('#rxWrap'); if(!w) return;
+  var on=netClient()&&NET.has&&NET.seat>=0;
+  if(on!==(w.childNodes.length>0)) w.innerHTML=on?rxBarHTML():'';
+}
+function rxShow(seat,i){
+  var pl=state.players&&state.players[seat], r=REACTS[i]; if(!pl||!r||SIM) return;
+  if(document.querySelectorAll('.rx-fly').length>=10) return;
+  var el=document.createElement('div');
+  el.className='rx-fly'+(r.length<=2?' emo':''); el.setAttribute('aria-hidden','true');
+  el.style.cssText=pv(seat)+';left:'+ri(6,68)+'%';
+  el.innerHTML='<b>'+r+'</b><span>'+esc(pl.name)+'</span>';
+  document.body.appendChild(el);
+  setTimeout(function(){if(el.parentNode) el.parentNode.removeChild(el)},2700);
+}
+function rxSend(i){
+  if(!netClient()||!NET.has||NET.seat<0||!REACTS[i]) return;
+  var now=Date.now(); if(now-rxLast<1200) return; rxLast=now;
+  netSend({t:'rx',cid:NET.cid,seat:NET.seat,i:i}); rxShow(NET.seat,i); buzz(15);
+}
+/* Ana ekran: telefondan gelen tepkiyi gösterir ve diğer telefonlara duyurur. */
+function rxHost(seat,i){
+  if(!REACTS[i]||state.screen==='setup'||!state.players[seat]) return;
+  var now=Date.now(); if(now-(rxSeen[seat]||0)<900) return; rxSeen[seat]=now;
+  rxShow(seat,i); netSend({t:'rx',seat:seat,i:i});
+}
+
+/* ---------- oyun sırasında oda bilgisi (ana ekran) ---------- */
+function niSeatsHTML(){
+  return state.players.map(function(pl,i){
+    return '<li style="'+pv(i)+'"><b>'+esc(pl.name)+'</b><span>'+(pl.cpu?'bilgisayar':netRemote(i)?'telefonundan oynuyor':'bu ekrandan oynuyor · telefonla alınabilir')+'</span></li>';
+  }).join('');
+}
+function closeNetInfo(){var m=$('#netInfo'); if(!m) return; m.remove(); modalClose()}
+function openNetInfo(){
+  if(!netHost()||$('#netInfo')||state.screen==='setup') return;
+  modalOpen();
+  var m=document.createElement('div'); m.className='pic-modal'; m.id='netInfo';
+  m.innerHTML='<div class="pic-box ni-box" role="dialog" aria-modal="true" aria-labelledby="niTitle"><h2 id="niTitle">Odaya katıl</h2>'+
+    '<p class="ni-code" aria-label="Oda kodu">'+esc(NET.code)+'</p><div class="ni-qr" id="niQr"></div><p class="net-url">'+esc(netLink())+'</p>'+
+    '<p class="pic-help">Karekodu okut ya da oyunu açıp oda kodunu yaz; sonra kendi koltuğunu seç. Bu pencere açıkken oyun bekler.</p>'+
+    '<ul class="ni-seats" id="niSeats">'+niSeatsHTML()+'</ul>'+
+    '<div class="pic-btns"><button type="button" class="ghost" data-ni="copy">Bağlantıyı kopyala</button><button type="button" class="btn gold" data-ni="close" style="margin-left:auto;width:auto;padding:10px 22px">Kapat</button></div>'+
+    '<p class="pic-msg" id="niMsg" role="status" aria-live="polite"></p></div>';
+  document.body.appendChild(m);
+  netQrInto($('#niQr'));
+  m.addEventListener('click',function(e){
+    var b=e.target.closest('[data-ni]');
+    if(!b){if(e.target===m) closeNetInfo(); return}
+    if(b.dataset.ni==='copy') copyText(netLink()).then(function(ok){var q=$('#niMsg'); if(q) q.textContent=ok?'Bağlantı kopyalandı.':'Kopyalanamadı; bağlantıyı elle seçip kopyala.'});
+    else closeNetInfo();
+  });
+  var c=m.querySelector('[data-ni="close"]'); if(c) c.focus();
 }
 
 /* ---------- olaylar ---------- */
@@ -9050,6 +9294,10 @@ app.addEventListener('click',function(e){
       save();
       break;
     case 'copyResult': copyResult(); break;
+    case 'shareImg': makeResultImage(); break;
+    case 'imgShare': shareResultImage(); break;
+    case 'imgSave': saveResultImage(); break;
+    case 'netInfo': openNetInfo(); break;
     case 'histClear':
       if(!histArm){
         histArm=true; b.textContent='Emin misin? Tekrar bas';
