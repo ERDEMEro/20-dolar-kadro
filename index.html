@@ -7968,6 +7968,7 @@ function thumbHTML(name,k){
 }
 function creditHTML(g){
   if(g.mine) return '<p class="card-credit">Görsel: senin eklediğin resim · yalnızca bu tarayıcıda</p>';
+  if(g.source==='20 Dolar Kadro') return '<p class="card-credit">Görsel: bu oyun için çizildi</p>';
   var licence=g.lic&&g.lic!=='Görsel hakları kaynakta belirtilmiştir'?' · '+esc(g.lic):'';
   return '<p class="card-credit">'+(g.representative?'Temsili görsel: ':'Görsel: ')+'<a href="'+esc(g.page)+'" title="'+esc(g.lic||g.source)+'" target="_blank" rel="noopener">'+esc(g.artist||g.source)+'</a>'+licence+(g.source!==g.artist?' · '+esc(g.source):'')+'</p>';
 }
