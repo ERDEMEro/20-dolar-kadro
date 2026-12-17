@@ -10438,7 +10438,7 @@ function onTimeout(t){
    boş slot riski büyür ve kartın tamamı değerli olur. Kalan para puan getirmediği için $ kuru (rate)
    yalnızca paranın sonraki kartlarda işe yarama payını gösterir: en fazla değer/rate öder. */
 /* r2: iki kişide, r: üç ve daha fazla kişide 1$’ın değeri; cap: tek karta harcanabilecek pay. Simülasyonla ayarlandı. */
-var BOT={duello:{r2:1.8,r:2.8,cap:3},yildiz:{r2:1.4,r:2.8,cap:2},zayif:{r2:1.8,r:2.6,cap:3},podyum:{r2:2.6,r:3.6,cap:3},oylama:{r2:1.8,r:2.4,cap:2}};
+var BOT={duello:{r2:1.8,r:2.8,cap:3},yildiz:{r2:1.4,r:2.8,cap:2},zayif:{r2:1.8,r:2.6,cap:3},podyum:{r2:3.3,r:4.4,cap:3},oylama:{r2:1.8,r:2.4,cap:2}};
 var deckRef=null, deckArr=[];
 function botRate(){var b=BOT[gm()]; return (N()===2?b.r2:b.r)/Math.max(.25,moneyRatio())}
 /* Tahmini gücün destedeki yeri (0–1). Destenin güç aralığı herkese açıktır; tek tek güçler değil. */
@@ -10464,8 +10464,9 @@ function botU(card,p,off){
   }
   if(m==='podyum'){
     if(g) e+=GOLD_PTS;
-    var r=(1-deckPct(e))*N()*slots()*1.15, a=Math.floor(r), f=r-a;
-    return 5*((PODIUM[a]||0)*(1-f)+(PODIUM[a+1]||0)*f)+.2*e;
+    /* Alınacak kartlar arasındaki tahmini sırası → puan; en yüksek puan 50 olacak biçimde ölçeklenir. */
+    var T=N()*slots(), r=(1-deckPct(e))*T*1.15, a=Math.floor(r), f=r-a;
+    return 50*(Math.max(1,T-r)+(MEDAL[a]||0)*(1-f)+(MEDAL[a+1]||0)*f)/(T+MEDAL[0])+.2*e;
   }
   q=deckPct(e)*10+(g?GOLD_STAR:0); u=q;
   if(m==='zayif') u+=.6*Math.min(q,4);
@@ -10950,15 +10951,15 @@ var MODES={
     live:'Yıldızlar toplanır, en zayıf kartın bir kez daha sayılır. Boş slot bırakan ek puan alamaz.',
     end:'Yıldızların toplamı + en zayıf kartın yıldızı. Eşitlikte toplam güç, sonra en güçlü kart belirler.'},
   podyum:{name:'Podyum',icon:'🥇',
-    note:'Maçta alınan bütün kartlar yarışır. En güçlü 6 kart sahibine 10, 7, 5, 3, 2 ve 1 puan getirir; gerisi puansızdır.',
-    live:'Maçın en güçlü 6 kartı 10, 7, 5, 3, 2 ve 1 puan getirir; diğer kartlar puansızdır.',
-    end:'Maçın en güçlü 6 kartı 10, 7, 5, 3, 2 ve 1 puan getirir. Eşitlikte toplam güç, sonra en güçlü kart belirler.'},
+    note:'Alınan bütün kartlar puan getirir. Kartlar güce göre sıralanır: en zayıfı 1 puan, üstündeki her kart 1 puan fazla. En güçlü üç karta ayrıca +10, +6 ve +3 madalya puanı eklenir.',
+    live:'Alınan her kart puan getirir: en zayıfı 1, üstündeki her kart 1 fazla. En güçlü üç karta +10, +6 ve +3 eklenir.',
+    end:'En zayıf kart 1 puan, üstündeki her kart 1 puan fazla getirir; en güçlü üç karta +10, +6 ve +3 eklenir. Eşitlikte toplam güç, sonra en güçlü kart belirler.'},
   oylama:{name:'Oylama',icon:'🗳️',
     note:'Kazananı oyuncular seçer: herkes kendisininki dışındaki kadroları 1, 2, 3… diye sıralar. Üst sıra daha çok puan verir. En az 3 oyuncu ister.',
     live:'Oyun bitince herkes diğer kadroları 1, 2, 3… diye sıralar. Güç değil, oylar kazandırır.',
     end:'Her oyda en alttaki kadro 1 puan, her üst sıra 1 puan fazlasını alır. Eşitlikte toplam güç, sonra en güçlü kart belirler.'}
 };
-var MODE_KEYS=Object.keys(MODES), COMBO=[0,0,1,4,8,12,16,20,24,28,32], PODIUM=[10,7,5,3,2,1], GOLD_STAR=3, GOLD_VOTE=1, VALUE=3;
+var MODE_KEYS=Object.keys(MODES), COMBO=[0,0,1,4,8,12,16,20,24,28,32], MEDAL=[10,6,3], MEDAL_I=['🥇','🥈','🥉'], GOLD_STAR=3, GOLD_VOTE=1, VALUE=3;
 function priceVal(){return VALUE/moneyRatio()}
 function gm(){return state.settings&&MODES[state.settings.score]?state.settings.score:'duello'}
 function starMode(){var m=gm(); return m==='yildiz'||m==='zayif'}
@@ -10984,7 +10985,7 @@ function combosOf(sq){
 function scoreAll(){
   var Pl=state.players, m=gm(), S=slots(), tm=teamsOn(), i, k;
   var R=Pl.map(function(pl){
-    var o={power:0,best:0,pts:[],base:0,extra:[],total:0,votes:{}};
+    var o={power:0,best:0,pts:[],med:[],base:0,extra:[],total:0,votes:{}};
     pl.squad.forEach(function(s){o.power+=s.card.p; if(s.card.p>o.best) o.best=s.card.p; o.pts.push(starMode()?effS(s.card):0)});
     return o;
   });
@@ -10999,7 +11000,7 @@ function scoreAll(){
   }else if(m==='podyum'){
     var all=[]; Pl.forEach(function(pl){pl.squad.forEach(function(s){all.push(effP(s.card))})});
     Pl.forEach(function(pl,a){pl.squad.forEach(function(s,j){
-      var v=effP(s.card), r=0; all.forEach(function(x){if(x>v) r++}); R[a].pts[j]=PODIUM[r]||0;
+      var v=effP(s.card), r=0; all.forEach(function(x){if(x>v) r++}); R[a].pts[j]=all.length-r+(MEDAL[r]||0); R[a].med[j]=MEDAL_I[r]||'';
     })});
   }else if(m==='oylama'){
     var V=state.vote&&state.vote.v||{}, n=Pl.length;
@@ -11145,10 +11146,10 @@ function paintPw(i,k){
 function paintPts(i,k,sc){
   var el=$('#pp'+i+'_'+k), m=gm(), v=sc?sc[i].pts[k]:0; if(!el||!el.hidden) return;
   if(starMode()) el.textContent='güç '+state.players[i].squad[k].card.p;
-  else if(m==='duello'||(m==='podyum'&&v)){el.textContent=v?'+'+v:'0'; if(v) el.classList.add('got')}
+  else if(m==='duello'||m==='podyum'){var md=sc&&sc[i].med[k]||''; el.textContent=(md?md+' ':'')+(v?'+'+v:'0'); if(v&&(md||m==='duello')) el.classList.add('got')}
   else return;
   el.hidden=false;
-  if(v&&(m==='podyum'||v===Math.max.apply(null,sc.map(function(o){return o.pts[k]||0})))) $('#ei'+i+'_'+k).classList.add('took');
+  if(m==='podyum'?sc[i].med[k]:v&&v===Math.max.apply(null,sc.map(function(o){return o.pts[k]||0}))) $('#ei'+i+'_'+k).classList.add('took');
 }
 function paintVote(q,sc){
   sc.forEach(function(o,i){
@@ -11212,8 +11213,12 @@ function renderEnd(){
   for(k=0;k<S;k++) rows(k);
   if(sc.some(function(o){return o.extra.length})) steps.push([700,function(){Pl.forEach(function(_,i){paintExtra(i,sc); sc[i].extra.forEach(function(e){add(i,e.v)})}); sfx('bid')}]);
   if(m==='podyum'){
-    var med=[]; sc.forEach(function(o,i){o.pts.forEach(function(v,j){if(v) med.push([v,i,j])})});
-    med.sort(function(a,b){return a[0]-b[0]}).forEach(function(x){steps.push([520,function(){paintPts(x[1],x[2],sc); add(x[1],x[0]); sfx('bid')}])});
+    /* En zayıftan yukarı: madalyasızlar hızlı (çoksa birkaçı birden), ilk üç tek tek. */
+    var low=[], med=[], gr; sc.forEach(function(o,i){o.pts.forEach(function(v,j){(o.med[j]?med:low).push([v,i,j])})});
+    var up=function(a,b){return a[0]-b[0]}, open=function(L,snd){return function(){L.forEach(function(x){paintPts(x[1],x[2],sc); add(x[1],x[0])}); sfx(snd)}};
+    low.sort(up); med.sort(up); gr=Math.ceil(low.length/30);
+    for(k=0;k<low.length;k+=gr) steps.push([clamp(Math.round(3600*gr/low.length),120,320),open(low.slice(k,k+gr),'flip')]);
+    med.forEach(function(x){steps.push([680,open([x],'bid')])});
   }
   if(m==='oylama') Pl.forEach(function(_,q){
     if(!sc.some(function(o){return o.votes[q]})) return;
@@ -11338,7 +11343,7 @@ function finalizeEnd(sc){
       var cw=[]; SG.wins.forEach(function(v,i){if(v>=GG) cw.push(i)});
       if(cw.length) SG.champ=cw;
     }
-    state.counted=true;
+    state.counted=true; state.podv=2;
   }
   $('#verdictBox').innerHTML='<div class="verdict" style="'+style+'"><b>'+esc(text)+'</b><span>'+esc(sub)+'</span></div>';
   $('#seriesBox').innerHTML=champHTML()+seriesLine();
@@ -11938,6 +11943,7 @@ function normalize(){
   if(state.screen==='vote'&&!(state.vote&&state.vote.v)) state.screen='setup';
   /* Modlardan önceki sürümde biten maç başka kurala göre puanlanmıştı; sonucu "Son maçlar"da duruyor. */
   if(state.screen==='end'&&!(state.settings&&MODES[state.settings.score])) state.screen='setup';
+  if(state.screen==='end'&&state.counted&&state.settings.score==='podyum'&&state.podv!==2) state.screen='setup';
   if(state.screen!=='setup'){
     if(!state.settings||!(state.settings.slots>=1)) state.settings={slots:5,budget:20,timer:0,jokers:false};
     var oldDiff=state.cpuDiff, cpus=[];
