@@ -919,6 +919,29 @@ button.vsq:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
   .board.falling .btn.dbuy{min-height:66px}
 }
 @media (prefers-reduced-motion:reduce){.bid-num.fall{animation:none}}
+/* ---- beş yeni mod: Kaptan, Taktik, Ters Köşe, Tam Hedef, Merdiven (17 Aralık 2026) ---- */
+.gtiles{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(148px,1fr))}
+.gtile .gmode-c{grid-template-columns:28px minmax(0,1fr);gap:1px 8px;padding:9px 10px;height:100%;align-content:center}
+.gtile .gmode-c b{font-size:.95rem}
+.gtile .gmode-c small{font-size:.75rem;line-height:1.3}
+.gtile .gmode-c i{font-size:1.25rem}
+.gm-note{font-size:.88rem;line-height:1.5;padding:10px 12px;border-radius:12px;background:var(--gold-soft);border:1px solid var(--gold)}
+.vsq.mine{grid-column:1/-1;border-color:var(--c)}
+.vpick{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+.vcard{display:grid;grid-template-columns:46px minmax(0,1fr) 40px;gap:10px;align-items:center;width:100%;min-height:60px;padding:7px 9px;text-align:left;font:inherit;color:var(--fg);border-radius:12px;border:2px solid var(--line);background:var(--surface-2);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:border-color .15s,background-color .15s,transform .12s var(--e-out)}
+.vcard:hover{border-color:var(--c)}
+.vcard:active{transform:scale(.985)}
+.vcard:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+.vcard.on{border-color:var(--c);background:var(--c-soft)}
+.vcard .art-box{width:46px;height:46px;border-radius:10px}
+.vcard .vrank{width:36px;height:36px;font-size:1.1rem}
+.vcard.on .vrank{border:0;background:var(--c);color:var(--on-c);animation:pop .35s var(--e-spring)}
+.vcard .vp{color:var(--c);font-weight:700}
+.cap-b{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:var(--gold);color:var(--on-gold);font:700 .7rem/1.5 var(--font-body,inherit);vertical-align:middle}
+.eitem.cap{border-color:var(--gold)}
+.calc .burn dd,.calc .burn dt{color:var(--p1);font-weight:800}
+.btn.pass.armed{border-color:var(--c);background:var(--c-soft)}
+@media (prefers-reduced-motion:reduce){.vcard.on .vrank{animation:none}}
 </style>
 
 <div id="app"></div>
@@ -9101,6 +9124,7 @@ function netDoAct(seat,a,v,k){
   if(a==='vote'){if(k==='vote:'+(NET.game|0)) doVote(seat,v); netPush(); return}
   if(state.screen!=='game'||!cur||paused>0){netPush(); return}
   if(a==='seal'){if(k===cur.card.id+':seal') netSealFor(seat,v); netPush(); return}
+  if(a==='stand'){if(k===cur.card.id+':stand'&&canStand(seat)){if(/^(bidding|offer)$/.test(cur.phase)) humanAct('Dur',function(){return doStand(seat)}); else doStand(seat)} netPush(); return}
   if(a==='steal'||a==='swap'){if(k===cur.card.id+':'+a){if(a==='steal') doSteal(seat); else doSwapPick(seat,v)} netPush(); return}
   if(cur.phase==='dutch'){
     if(k===cur.card.id+':dutch'){if(a==='buy') dutchBuy(seat,v); else if(a==='veto') doVeto(seat); else if(a==='peek') usePeek(seat); else if(a==='lock') doLock(seat,v)}
@@ -9227,7 +9251,7 @@ function netHello(){
 }
 function netAct(a,v){
   var cur=state.cur; if(!cur) return;
-  netSend({t:'act',cid:NET.cid,seat:NET.seat,a:a,v:v,k:/^(seal|steal|swap)$/.test(a)?cur.card.id+':'+a:cur.phase==='dutch'?cur.card.id+':dutch':netKey()});
+  netSend({t:'act',cid:NET.cid,seat:NET.seat,a:a,v:v,k:/^(seal|steal|swap|stand)$/.test(a)?cur.card.id+':'+a:cur.phase==='dutch'?cur.card.id+':dutch':netKey()});
   var cw=$('#ctrlWrap'); if(cw) cw.classList.add('sent');
   clearTimeout(NET.sentT); NET.sentT=setTimeout(function(){var c=$('#ctrlWrap'); if(c) c.classList.remove('sent')},2500);
 }
@@ -9241,6 +9265,7 @@ function netClientClick(act,b){
     case 'raise': case 'pass': case 'take': case 'skip': case 'veto': case 'peek': case 'lock': case 'buy':
       if(NET.has&&cur&&me>=0&&(actor()===me||(cur.phase==='dutch'&&cur.inn.indexOf(me)>=0))&&Date.now()>=guardUntil&&!NET.pz) netAct(act,act==='raise'?+b.dataset.inc:act==='lock'?+b.dataset.t:act==='buy'?+b.dataset.v:null);
       return true;
+    case 'stand': if(NET.has&&cur&&me>=0&&Date.now()>=guardUntil&&!NET.pz&&canStand(me)&&standTap(me)) netAct('stand',null); return true;
     case 'steal': if(NET.has&&cur&&me>=0&&Date.now()>=guardUntil&&!NET.pz) netAct('steal',null); return true;
     case 'swDo': case 'swNo': if(NET.has&&cur&&cur.phase==='swap'&&me>=0&&!NET.pz) netAct('swap',act==='swDo'&&swapSel.length===2?swapSel.slice():null); return true;
     case 'seal':
@@ -9547,11 +9572,12 @@ function seatsHTML(){
 }
 function gmodesHTML(){
   var cur=setupScore(), few=setupN()<3;
-  return MODE_KEYS.map(function(k){
+  return '<div class="gtiles">'+MODE_KEYS.map(function(k){
     var off=k==='oylama'&&few;
-    return '<label class="gmode"><input type="radio" name="score" value="'+k+'"'+(cur===k?' checked':'')+(off?' disabled':'')+'><span class="gmode-c"><i aria-hidden="true">'+MODES[k].icon+'</i><b>'+MODES[k].name+'</b><small>'+esc(MODES[k].note)+(off?' Açmak için oyuncu sayısını artır.':'')+'</small></span></label>';
-  }).join('');
+    return '<label class="gmode gtile"><input type="radio" name="score" value="'+k+'"'+(cur===k?' checked':'')+(off?' disabled':'')+'><span class="gmode-c"><i aria-hidden="true">'+MODES[k].icon+'</i><b>'+MODES[k].name+'</b><small>'+(off?'En az 3 oyuncu ister':MODES[k].tag)+'</small></span></label>';
+  }).join('')+'</div><p class="gm-note" id="gmNote" aria-live="polite">'+gmNote()+'</p>';
 }
+function gmNote(){var k=setupScore(); return '<b>'+modeLabel(k)+':</b> '+esc(modeTxt(k,'note',setupSlots()))}
 function modesHTML(){
   var s=state.setup, n=setupN(), tm=String(setupTimer()), pk=s.packs?'1':'0';
   var au=AUCTIONS.indexOf(s.auction)>=0?s.auction:'open', ev=s.events?'1':'0', canTeam=(n===4||n===6)&&setupScore()!=='oylama', tmn=setupTeams()?'1':'0', gl=String([2,3,5].indexOf(+s.goal)>=0?s.goal:0), vc=s.voice?'1':'0';
@@ -9577,8 +9603,8 @@ function modesHTML(){
       seg('voice','1','Açık',vc)+seg('voice','0','Kapalı',vc)+'</div>'+
       '<p class="diff-note">Bu cihaz yeni kartı, teklifleri ve satışları sesli okur. Oyunun sesi açık olmalı; cihazda Türkçe konuşma sesi yoksa okuma bozuk çıkabilir.</p></div>':'')+
     '<div class="field"><span class="lbl" id="jokLbl">Jokerler</span><div class="gmodes" role="group" aria-labelledby="jokLbl">'+JK_KEYS.map(function(k){
-      var off=k==='swap'&&setupScore()!=='duello';
-      return '<label class="gmode"><input type="checkbox" name="jk" value="'+k+'"'+(s.jk[k]&&!off?' checked':'')+(off?' disabled':'')+'><span class="gmode-c"><i class="jk" aria-hidden="true">'+JK[k].k+'</i><b>'+JK[k].n+'</b><small>'+esc(JK[k].d)+(off?' Yalnızca Düello modunda kullanılır.':'')+'</small></span></label>'}).join('')+'</div>'+
+      var off=k==='swap'&&!orderMode(setupScore());
+      return '<label class="gmode"><input type="checkbox" name="jk" value="'+k+'"'+(s.jk[k]&&!off?' checked':'')+(off?' disabled':'')+'><span class="gmode-c"><i class="jk" aria-hidden="true">'+JK[k].k+'</i><b>'+JK[k].n+'</b><small>'+esc(JK[k].d)+(off?' Yalnızca Düello ve Merdiven modlarında kullanılır.':'')+'</small></span></label>'}).join('')+'</div>'+
       '<p class="diff-note">Her insan oyuncu, seçili jokerlerin her birini maçta bir kez kullanır. Bilgisayarların jokeri yoktur.</p></div>';
 }
 function setupSumText(){
@@ -9589,7 +9615,7 @@ function setupSumText(){
   return {txt:txt};
 }
 function updateSetupSum(){
-  var el=$('#setupSum'), r=setupSumText(), sl=setupSlots(); syncSteps();
+  var el=$('#setupSum'), r=setupSumText(), sl=setupSlots(), gn=$('#gmNote'); syncSteps(); if(gn) gn.innerHTML=gmNote();
   if(el){el.textContent=r.txt; el.className='custom-note setup-sum'+(r.err?' bad':r.warn?' warn':'')}
   var rb=$('#ruleBudget'), rs=$('#ruleSlots'); if(rb) rb.textContent=setupBudget()+'$'; if(rs) rs.textContent=sl+' slot';
 }
@@ -9762,18 +9788,18 @@ function renderSetup(){
       '<li>Boş slotu olan tek oyuncu kalırsa kartlar ona açık artırmasız, ücretsiz teklif edilir. Kartı geçmek ilk seferde 1$, sonra 2$, 3$ diye artan bir geçiş ücretine mal olur (büyük bütçede ücret de aynı oranda büyür); parası yetmeyen oyuncu gelen kartı almak zorundadır.</li>'+
       '<li>Otomatikte kadro boyu 2–3 kişide 5, 4 kişide 4, 5–6 kişide 3 slot; bütçe slot başına 4$’dır. Kurallar bölümünden slot sayısını 3–10, başlangıç parasını 5–200$ arasında kendin seçebilirsin.</li>'+
       '<li><b>Kapalı zarf</b> seçilirse artırma yapılmaz: herkes karta gizlice tek bir teklif yazar (aynı cihazda sırayla, “diğerleri bakmasın” perdesiyle). Zarflar birlikte açılır; en yüksek teklif kartı alır ve yazdığını öder. Eşitlikte o kartta sıra önceliği olan kazanır; bütün zarflar boşsa kart ona ücretsiz teklif edilir. Mühürlenen zarf geri alınamaz.</li>'+
-      '<li><b>Sürpriz kartlar</b> açıksa yaklaşık beş karttan biri olayla gelir. Açık Kart’ın gücü herkese görünür. Kör Kart’ın adı ve resmi satılana kadar gizlidir, yalnızca kategorisi görünür. Altın Kart oyun sonunda ek puan getirir: Düello ve Podyum’da kartın gücü '+GOLD_PTS+' fazla sayılır, Yıldız ve Zayıf Halka’da +'+GOLD_STAR+' yıldız, Oylama’da +'+GOLD_VOTE+' oy puanı verir. İadeli Kart’ı alan, ödediğinin '+CASH_BACK+'$’ını geri alır (büyük bütçede daha fazlasını).</li>'+
+      '<li><b>Sürpriz kartlar</b> açıksa yaklaşık beş karttan biri olayla gelir. Açık Kart’ın gücü herkese görünür. Kör Kart’ın adı ve resmi satılana kadar gizlidir, yalnızca kategorisi görünür. Altın Kart oyun sonunda ek puan getirir: Düello, Taktik ve Podyum’da kartın gücü '+GOLD_PTS+' fazla sayılır, yıldızlı modlarda +'+GOLD_STAR+' yıldız, Ters Köşe’de +'+GOLD_STAR+' puan, Oylama’da +'+GOLD_VOTE+' oy puanı verir. İadeli Kart’ı alan, ödediğinin '+CASH_BACK+'$’ını geri alır (büyük bütçede daha fazlasını).</li>'+
       '<li><b>Takım modu</b> 4 ve 6 kişide açılabilir: 1-3-5 numaralı koltuklar A, 2-4-6 numaralılar B takımıdır. Herkes kendi bütçesiyle kendi kadrosunu kurar; takımın puanı üyelerinin toplamıdır. Takım arkadaşının önde olduğu kartta üstüne çıkmamak akıllıcadır.</li>'+
       '<li><b>Düşen fiyat</b> seçilirse fiyat yüksekten başlar ve adım adım iner; ilk basan kartı o fiyata alır. Aynı cihazda her oyuncunun kendi düğmesi vardır, telefonla katılanlar kendi telefonundan basar. Telefonda basılan fiyat, mesaj yoldayken fiyat inse bile geçerlidir. 0$’da da kimse basmazsa kart elenir.</li>'+
       '<li><b>Paket satış</b> açıksa bazı turlarda iki kart birlikte satılır: birincisi görünür, ikincisinin yalnızca kategorisi bellidir. Alan iki slotunu birden doldurur; tek boş slotu kalan o turda bekler.</li>'+
       '<li>Kurulumda seçilen <b>jokerlerin</b> her birini her insan oyuncu maçta bir kez kullanır. <b>Dürbün</b> kartın gücünü 9 sayılık, yıldızlı modlarda yıldızını 3’lük bir aralıkta gösterir (gerçek değer hep içindedir) ve sırayı harcamaz; pakette kapalı kartı gösterir. <b>Veto</b> kendi sıranda kartı eler; kimse almaz.</li>'+
       '<li><b>Kilit</b> seçtiğin rakibi o karttan çıkarır. Açık artırmada teklifi de en küçük adımla artırır, yani öndeki rakibi de geçebilirsin. Kapalı zarfta ve düşen fiyatta kilidi kullanan karta en az 1$ öder.</li>'+
-      '<li><b>Çal</b>, kart satıldıktan sonra birkaç saniye açılır: boş slotun varsa kartı fiyatının 2 katına (en az '+(2*SKIP_FEE)+'$, büyük bütçede daha fazla) alırsın, eski sahibinin parası geri döner. Çalınan kart bir daha çalınamaz. <b>Yer Değiştir</b> yalnızca Düello’da vardır: maç bitince, güçler açılmadan önce kadrondaki iki kartın sırasını değiştirirsin; herkesin seçimi birlikte uygulanır.</li>'+
+      '<li><b>Çal</b>, kart satıldıktan sonra birkaç saniye açılır: boş slotun varsa kartı fiyatının 2 katına (en az '+(2*SKIP_FEE)+'$, büyük bütçede daha fazla) alırsın, eski sahibinin parası geri döner. Çalınan kart bir daha çalınamaz. <b>Yer Değiştir</b> yalnızca sıranın önemli olduğu Düello ve Merdiven’de vardır: maç bitince, güçler açılmadan önce kadrondaki iki kartın sırasını değiştirirsin; herkesin seçimi birlikte uygulanır.</li>'+
       '<li>Hamle süresi açıksa süre dolunca açık artırmada pas sayılır, ücretsiz teklifte kart geçilir, tek başına kalınca kart alınır. Resim penceresi ya da Dürbün perdesi açıkken oyun durur.</li>'+
       '<li>Yanlış dokunduysan <b>Geri al</b> son insan hamlesini (artırma, pas, alma, geçme, Veto) sıradaki kart açılana kadar geri alır. Dürbün geri verilmez, Veto geri verilir.</li>'+
-      '<li>Oyun slotlar dolunca, kimsenin alabileceği kart kalmayınca ya da kartlar bitince sona erer. Kalan para hiçbir modda puan getirmez; paranı kartlara harca. Eşitlikte önce toplam güç, sonra en güçlü tek kart belirler.</li>'+
-      MODE_KEYS.map(function(k){return '<li><b>'+modeLabel(k)+':</b> '+esc(MODES[k].note)+'</li>'}).join('')+
-      '<li>Takım modunda Düello puanı yalnızca rakip takımın geçilen kartlarından gelir. Oylama takımlarla oynanmaz. Bilgisayar oyuncular Oylama’da kendi güç tahminlerine göre oy verir.</li>'+
+      '<li>Oyun slotlar dolunca, kimsenin alabileceği kart kalmayınca ya da kartlar bitince sona erer. Kalan para hiçbir modda puan getirmez; paranı kartlara harca. Eşitlikte çoğu modda önce toplam güç, sonra en güçlü tek kart belirler; Ters Köşe’de toplam gücü az olan, Tam Hedef’te hedefe yakın olan öne geçer.</li>'+
+      MODE_KEYS.map(function(k){return '<li><b>'+modeLabel(k)+':</b> '+esc(modeTxt(k,'note',setupSlots()))+'</li>'}).join('')+
+      '<li>Takım modunda Düello ve Taktik puanı yalnızca rakip takımın geçilen kartlarından gelir. Oylama takımlarla oynanmaz. Bilgisayar oyuncular Oylama’da kendi güç tahminlerine göre oy verir.</li>'+
       '<li>Detaylı temalarda her kartın bir kategorisi ve kısa bir bilgi notu var. Tema seçince altta temanın kategorilerini, güç aralığını ve kart listesini görürsün; tek tek kart güçleri yine gizli kalır.</li>'+
       '<li>Kartlardaki görsellerin kaynağı her kartın altında yazar; “Temsili” yazanlar kartın kendisini değil konusunu gösterir. Kamera düğmesiyle karta kendi resmini ekleyebilir, tema detayındaki “Toplu resim ekle” ile birçok resmi birden yükleyebilir, “Yedekle” ile eklediklerini başka cihaza taşıyabilirsin. Tema kapak çizimlerinin hepsi bu oyun için yapıldı.</li>'+
       '<li>Bilgisayar oyuncular kartların gizli gücünü tahmin ederek oynar. Zorluk arttıkça tahminleri isabetli, harcamaları disiplinli olur. Her birinin bir kişiliği vardır (cimri, hırslı, sabırlı, kumarbaz, blöfçü, dengeli); kişilik oyun tarzını ve repliklerini değiştirir, zorluğu belirgin biçimde değiştirmez. Jokerleri yoktur.</li>'+
@@ -9854,7 +9880,7 @@ function startGame(){
   });
   clearTimers();
   var JS={}, jok=false, budget=setupBudget();
-  JK_KEYS.forEach(function(k){JS[k]=!!s.jk[k]&&(k!=='swap'||setupScore()==='duello'); if(JS[k]) jok=true});
+  JK_KEYS.forEach(function(k){JS[k]=!!s.jk[k]&&(k!=='swap'||orderMode(setupScore())); if(JS[k]) jok=true});
   state.settings={slots:sl,budget:budget,timer:setupTimer(),jokers:jok,jk:JS,auction:AUCTIONS.indexOf(s.auction)>=0?s.auction:'open',events:!!s.events,packs:!!s.packs,score:setupScore(),teams:setupTeams(),goal:[2,3,5].indexOf(+s.goal)>=0?+s.goal:0};
   state.players=seats.map(function(st,q){
     return {name:names[q],budget:budget,squad:[],cpu:!!st.cpu,diff:st.cpu?(DIFF[st.diff]?st.diff:'normal'):'',pers:st.cpu?st.pers:'',av:st.cpu?'':(AVATARS.indexOf(st.av)>=0?st.av:''),bids:0,fees:0,skips:0,
@@ -9876,13 +9902,13 @@ function startGame(){
 
 /* ---------- oyun mantığı ---------- */
 function allSeats(){var a=[],i;for(i=0;i<N();i++) a.push(i);return a}
-function canBuy(i,price){var pl=state.players[i];return pl.squad.length<slots()&&pl.budget>=price}
+function canBuy(i,price){return slotsLeft(i)>0&&state.players[i].budget>=price}
 function gameOver(from){
   var rest=state.pool.slice(from), S=slots();
   if(!rest.length) return true;
-  if(state.players.every(function(p){return p.squad.length>=S})) return true;
+  if(state.players.every(function(p){return p.done||p.squad.length>=S})) return true;
   var minBase=Math.min.apply(null,rest.map(function(c){return c.base}));
-  return !state.players.some(function(p){return p.squad.length<S&&p.budget>=minBase});
+  return !state.players.some(function(p){return !p.done&&p.squad.length<S&&p.budget>=minBase});
 }
 function logResult(card,r){
   var C=[card].concat(state.cur.card2||[]), hv=halves(r.net!=null?r.net:(r.price||0));
@@ -9909,7 +9935,7 @@ function nextIn(from){
 /* Paket yalnızca iki boş slotu olan en az iki oyuncu varken ve deste yeterliyken açılır; yoksa kartlar tek tek satılır. */
 function packOf(){
   var c=state.pool[state.idx+1], S=slots(), two=0, need=0;
-  state.players.forEach(function(p){var f=S-p.squad.length; need+=f; if(f>1) two++});
+  state.players.forEach(function(p,i){var f=slotsLeft(i); need+=f; if(f>1) two++});
   return c&&two>1&&state.pool.length-state.idx>need?c:null;
 }
 function openCard(){
@@ -9999,7 +10025,7 @@ function stealers(){
   var cur=state.cur, r=cur&&cur.phase==='result'&&cur.result; if(!r||r.kind!=='sold'||r.from!=null) return [];
   var c=stealCost(r), m=packN();
   return allSeats().filter(function(i){
-    return i!==r.winner&&hasJk(i,'steal')&&!(teamsOn()&&teamOf(i)===teamOf(r.winner))&&state.players[i].budget>=c&&state.players[i].squad.length+m<=slots();
+    return i!==r.winner&&hasJk(i,'steal')&&!state.players[i].done&&!(teamsOn()&&teamOf(i)===teamOf(r.winner))&&state.players[i].budget>=c&&state.players[i].squad.length+m<=slots();
   });
 }
 function doSteal(p){
@@ -10085,7 +10111,7 @@ function dutchSeats(){
    Maç bitince Yer Değiştir jokeri olanlar seçim yapar; seçimler herkes bitince birlikte uygulanır. */
 function swapStart(){
   var ord=[], n=N(), k, q;
-  if(gm()==='duello') for(k=0;k<n;k++){q=(state.starter+k)%n; if(hasJk(q,'swap')&&state.players[q].squad.length>1) ord.push(q)}
+  if(orderMode()) for(k=0;k<n;k++){q=(state.starter+k)%n; if(hasJk(q,'swap')&&state.players[q].squad.length>1) ord.push(q)}
   if(!ord.length){finish(); return}
   state.undo=null; swapSel=[]; swapKey='';
   state.cur={card:{id:'swap',n:'',t:'',p:0,base:0},base:0,bid:0,leader:null,turn:ord[0],phase:'swap',offerTo:null,offerKind:null,result:null,msg:'',
@@ -10110,6 +10136,72 @@ function doSwapPick(p,v){
   cur.phase='swapped'; state.lastFilled=null;
   render(); later(finish,cur.notes.length?3200:900); return true;
 }
+
+/* ---------- Tam Hedef: "Dur" ----------
+   Oyuncu kadrosunu olduğu gibi bırakır; kalan slotları dolmuş sayılır. */
+function target(){return TGT_SLOT*slots()}
+function slotsLeft(i){var p=P(i); return p.done?0:Math.max(0,slots()-p.squad.length)}
+/* "Dur" kadronun yarısı dolunca açılır. */
+function standMin(){return Math.ceil(slots()/2)}
+function canStand(p){
+  var cur=state.cur; if(!cur||gm()!=='hedef'||!P(p)||P(p).done||P(p).squad.length<standMin()) return false;
+  if(cur.phase==='bidding') return actor()===p;
+  if(cur.phase==='offer') return cur.offerTo===p;
+  if(cur.phase==='sealed') return cur.order.indexOf(p)>=0&&cur.sealed[p]==null&&!(cur.lockBy&&cur.lockBy[p]);
+  return cur.phase==='dutch'&&cur.inn.indexOf(p)>=0&&!(cur.lockBy&&cur.lockBy[p]);
+}
+function doStand(p){
+  if(!canStand(p)) return false;
+  var cur=state.cur, pl=state.players[p]; pl.done=1; standArm='';
+  cur.notes.push(pl.name+' durdu: kadrosu böyle kalıyor.'); say(pl.name+' durdu.',true);
+  if(cur.phase==='bidding') return doPass();
+  if(cur.phase==='sealed') return netSealFor(p,0);
+  if(cur.phase==='dutch'){
+    state.undo=null; cur.inn=cur.inn.filter(function(i){return i!==p}); sfx('pass');
+    if(cur.inn.length){render(); return true}
+    clearTimers();
+  }
+  cur.phase='result'; cur.turn=null; cur.result={kind:'unsold',fee:0,payer:null,reason:pl.name+' durdu.'};
+  logResult(cur.card,cur.result); sfx('unsold');
+  render(); later(next,RESULT_MS); return true;
+}
+var standArm='';
+function standBtn(p,small){
+  if(!canStand(p)) return '';
+  var on=standArm===state.cur.card.id+':'+p;
+  if(small) return '<button type="button" class="ghost" data-act="stand" data-sp="'+p+'" title="Kadrom böyle kalsın">'+(on?'Emin misin?':'Dur')+'</button>';
+  return '<button class="btn pass'+(on?' armed':'')+'" data-act="stand" data-sp="'+p+'">'+(on?'Emin misin?<small>tekrar bas, kadron kapanır</small>':'Dur<small>kadrom böyle kalsın</small>')+'</button>';
+}
+/* İlk basış sorar, ikincisi uygular. true dönerse hamle yapılabilir. */
+function standTap(p){
+  var k=state.cur?state.cur.card.id+':'+p:''; if(standArm===k) return true;
+  standArm=k; var cw=$('#ctrlWrap'); if(cw) cw.dataset.ds=''; renderCtrl();
+  setTimeout(function(){if(standArm===k){standArm=''; if(state.screen==='game'&&state.cur&&$('#ctrlWrap')){$('#ctrlWrap').dataset.ds=''; renderCtrl()}}},3000);
+  return false;
+}
+/* Bilgisayar, yeni bir kartın beklenen puanını düşüreceğini düşünüyorsa durur. */
+function standBots(){
+  if(gm()!=='hedef') return [];
+  return allSeats().filter(function(p){
+    if(!state.players[p].cpu||!slotsLeft(p)||state.players[p].squad.length<standMin()) return false;
+    if(botSum(p)+1<=hedefBest(p)) return false;
+    state.players[p].done=1; return true;
+  });
+}
+/* Kartın bilgisayara göre yıldızı (kesirli). */
+function botStar(c,p){return deckPct(estOf(c,p))*10+.5+(c.ev==='gold'?GOLD_STAR:0)}
+function botSum(p){return state.players[p].squad.reduce(function(a,s){return a+botStar(s.card,p)},0)}
+function hedefSig(p){return Math.max(1,diffOf(p).noise/4*Math.sqrt(slots()))}
+/* Tahmini toplamı x olan kadronun beklenen puanı: x × yanmama olasılığı. */
+function hedefEV(x,p){return x*phi((target()+.5-x)/hedefSig(p))}
+var hedefC={};
+function hedefBest(p){
+  var k=target()+'|'+hedefSig(p).toFixed(2), x, b=0, bv=-1, v; if(hedefC[k]!=null) return hedefC[k];
+  for(x=1;x<=target();x+=.5){v=hedefEV(x,p); if(v>bv){bv=v; b=x}}
+  return hedefC[k]=b;
+}
+/* r boş slot daha varken ulaşılabilecek en iyi beklenen puan. */
+function hedefPlan(x,r,p){var z=hedefBest(p); return hedefEV(x>=z?x:Math.min(z,x+r*BOT.hedef.M),p)}
 
 /* ---------- kapalı zarf ---------- */
 function sealedNext(){
@@ -10145,7 +10237,13 @@ function sealedReveal(){
   cur.order.forEach(function(q){var b=cur.sealed[q]; if(b>best){best=b; w=q; tied=[q]} else if(b===best&&b>0) tied.push(q)});
   cur.bid=best;
   if(w===null){
-    cur.phase='offer'; cur.turn=null; cur.offerTo=cur.order[0]; cur.offerKind='afterPass'; cur.emptySeal=true;
+    /* Bu kartta duran oyuncuya teklif edilmez. */
+    var of=cur.order.filter(function(q){return !state.players[q].done});
+    if(!of.length){
+      cur.phase='result'; cur.turn=null; cur.result={kind:'unsold',reason:'Bütün zarflar boş çıktı.'};
+      logResult(cur.card,cur.result); sfx('unsold'); render(); later(next,RESULT_MS); return;
+    }
+    cur.phase='offer'; cur.turn=null; cur.offerTo=of[0]; cur.offerKind='afterPass'; cur.emptySeal=true;
     cur.msg='Bütün zarflar boş çıktı.';
     sfx('pass'); render(); return;
   }
@@ -10169,8 +10267,10 @@ function cpuSealed(p){
 function next(){
   clearTimers();
   state.idx+=packN(); state.lastFilled=null; state.undo=null;
+  var stood=standBots(); standArm='';
   if(gameOver(state.idx)){swapStart();return}
-  openCard(); render();
+  openCard(); if(stood.length) state.cur.notes.push(nameList(stood)+' durdu: '+(stood.length>1?'kadroları':'kadrosu')+' böyle kalıyor.');
+  render();
 }
 
 function award(p,price,why,info){
@@ -10267,7 +10367,7 @@ function usePeek(p){
   /* Pakette kapalı kartı gösterir. */
   var tc=cur.card2||cur.card, lo=clamp(tc.p-ri(0,8),1,91), pl=state.players[p];
   cur.peeks[p]=[lo,lo+8];
-  if(starMode()){lo=clamp((tc.st||1)-ri(0,2),1,8); cur.peeks[p]=[lo,lo+2,1]} useJk(p,'peek');
+  if(starMode()){lo=clamp(cardS(tc)-ri(0,2),1,8); cur.peeks[p]=[lo,lo+2,1]} useJk(p,'peek');
   cur.notes.push(pl.name+' Dürbün jokerini kullandı.');
   sfx('flip');
   render();
@@ -10292,7 +10392,7 @@ function openPeek(p){
     var b=e.target.closest('[data-peek]'); if(!b) return;
     if(b.dataset.peek==='show'){
       var r=state.cur&&state.cur.peeks&&state.cur.peeks[p], box=$('#peekRange');
-      if(r&&box){box.innerHTML='<span>'+(state.cur.card2?'Kapalı kartın ':'Bu kartın ')+(r[2]?'yıldızı':'gücü')+'</span><b>'+peekTxt(r)+'</b><span>arasında.</span>'; box.hidden=false}
+      if(r&&box){box.innerHTML='<span>'+(state.cur.card2?'Kapalı kartın ':'Bu kartın ')+starWord()+'</span><b>'+peekTxt(r)+'</b><span>arasında.</span>'; box.hidden=false}
       b.hidden=true;
       var h=$('#peekHelp'); if(h) h.textContent='Aklında tut; pencere kapanınca aralık bir daha gösterilmez.';
       var c=m.querySelector('[data-peek="close"]'); if(c){c.textContent='Gördüm, kapat'; c.focus()}
@@ -10320,8 +10420,8 @@ function resume(){
 function finish(){
   clearTimers(); closePeek(true);
   state.screen='end'; state.revealed=false; state.cur=null; state.undo=null;
-  if(gm()==='oylama') startVote();
-  if(state.screen==='vote') say('Oylama başladı.',true);
+  if(PICK[gm()]) startVote();
+  if(state.screen==='vote') say(PICK[gm()].say,true);
   render();
 }
 
@@ -10427,6 +10527,7 @@ function onTimeout(t){
   if(cur.phase==='swap'){doSwapPick(a,null); return}
   if(cur.phase==='sealed'){if(doSeal(0)&&state.cur&&state.cur.phase==='sealed'){state.cur.msg='Süre doldu: zarf boş kapandı. '+(state.cur.msg||''); renderCtrl(); save()} return}
   if(cur.phase==='bidding') ok=humanAct('süre doldu, pas',doPass);
+  else if(cur.phase==='offer'&&cur.offerKind==='solo'&&canStand(a)) ok=humanAct('süre doldu, durdu',function(){return doStand(a)});
   else if(cur.phase==='offer') ok=cur.offerKind==='solo'?humanAct('süre doldu, kart alındı',doTake):humanAct('süre doldu, geçti',doSkip);
   if(ok&&state.cur&&state.cur.phase!=='result'){state.cur.msg='Süre doldu. '+(state.cur.msg||''); renderCtrl(); save()}
 }
@@ -10438,7 +10539,7 @@ function onTimeout(t){
    boş slot riski büyür ve kartın tamamı değerli olur. Kalan para puan getirmediği için $ kuru (rate)
    yalnızca paranın sonraki kartlarda işe yarama payını gösterir: en fazla değer/rate öder. */
 /* r2: iki kişide, r: üç ve daha fazla kişide 1$’ın değeri; cap: tek karta harcanabilecek pay. Simülasyonla ayarlandı. */
-var BOT={duello:{r2:1.8,r:2.8,cap:3},yildiz:{r2:1.4,r:2.8,cap:2},zayif:{r2:1.8,r:2.6,cap:3},podyum:{r2:3.3,r:4.4,cap:3},oylama:{r2:1.8,r:2.4,cap:2}};
+var BOT={duello:{r2:1.8,r:2.8,cap:3},yildiz:{r2:1.4,r:2.8,cap:2},zayif:{r2:1.8,r:2.6,cap:3},podyum:{r2:3.3,r:4.4,cap:3},kaptan:{r2:2.7,r:4.2,cap:3,M:6},taktik:{r2:2.5,r:4,cap:3},ters:{r2:2.1,r:2.5,cap:3},hedef:{r2:1,r:1.8,cap:3,M:6},merdiven:{r2:2.3,r:3.4,cap:3,c:.2},oylama:{r2:1.8,r:2.4,cap:2}};
 var deckRef=null, deckArr=[];
 function botRate(){var b=BOT[gm()]; return (N()===2?b.r2:b.r)/Math.max(.25,moneyRatio())}
 /* Tahmini gücün destedeki yeri (0–1). Destenin güç aralığı herkese açıktır; tek tek güçler değil. */
@@ -10468,7 +10569,21 @@ function botU(card,p,off){
     var T=N()*slots(), r=(1-deckPct(e))*T*1.15, a=Math.floor(r), f=r-a;
     return 50*(Math.max(1,T-r)+(MEDAL[a]||0)*(1-f)+(MEDAL[a+1]||0)*f)/(T+MEDAL[0])+.2*e;
   }
+  if(m==='taktik') return 30*deckPct(e+(g?GOLD_PTS:0))+.35*e;
+  if(m==='ters') return 3*((1-deckPct(e))*10+(g?GOLD_STAR:0));
   q=deckPct(e)*10+(g?GOLD_STAR:0); u=q;
+  if(m==='kaptan'||m==='hedef'||m==='merdiven'){
+    /* off: paketin ikinci kartı; birincisi alınmış sayılır. */
+    var L=me.squad.map(function(x){return x.card}); if(off) L.push(state.cur.card);
+    var r1=Math.max(0,slots()-L.length-1);
+    if(m==='kaptan'){
+      var top=BOT.kaptan.M; L.forEach(function(x){top=Math.max(top,botStar(x,p)-.5)});
+      return 3*(q+(CAP_X-1)*Math.max(0,q-top));
+    }
+    if(m==='merdiven') return 3*(q+(L.length?STEP_PTS*phi((e-estOf(L[L.length-1],p))/Math.max(2,diffOf(p).noise*1.5)):0)+(r1?BOT.merdiven.c*STEP_PTS*(1-deckPct(e)):0));
+    var x0=L.reduce(function(a,x){return a+botStar(x,p)},0);
+    return 3*(hedefPlan(x0+q+.5,r1,p)-hedefPlan(x0,r1,p));
+  }
   if(m==='zayif') u+=.6*Math.min(q,4);
   else if((card===state.cur.card||off)&&card.c){
     var h=me.squad.filter(function(s){return s.card.c===card.c}).length+(off&&state.cur.card.c===card.c?1:0);
@@ -10489,7 +10604,8 @@ function cpuAct(){
     if(inc>0) doBid(inc); else doPass();
     cpuSay(p,inc>0?'bid':'pass',cid);
   }else{
-    if(cpuTakeFree(p)) doTake(); else doSkip();
+    if(state.cur.offerKind==='solo'&&canStand(p)&&botU(state.cur.card,p)<=0&&skipFee(p)>state.players[p].budget) doStand(p);
+    else if(cpuTakeFree(p)) doTake(); else doSkip();
   }
 }
 /* Kişilik replikleri: ara sıra, kart hâlâ masadayken mesaja eklenir. */
@@ -10505,7 +10621,7 @@ function cpuView(p){
   var m2=packN(), est=botU(card,p)+(card.ev==='cash'?cashBack()*botRate():0)+(m2>1?botU(state.cur.card2,p,1):0);
   var fut=state.pool.slice(state.idx+m2).map(function(c){return botU(c,p)}).sort(function(a,b){return b-a});
   var mine=S-me.squad.length, theirs=0, obids=0;
-  Pl.forEach(function(o,i){if(i!==p){theirs+=S-o.squad.length; obids+=o.bids||0}});
+  Pl.forEach(function(o,i){if(i!==p){theirs+=slotsLeft(i); obids+=o.bids||0}});
   var avail=Math.max(0,fut.length-theirs);
   var scar=clamp(1-(avail-mine)/(mine*2+1),0,1);
   /* Rakipler neredeyse hiç teklif vermiyorsa (bekleme taktiği), Orta ve Zor bilgisayar
@@ -10516,6 +10632,8 @@ function cpuView(p){
     var hi=clamp(theirs+mine-1,0,fut.length-1), mid=Math.floor((fut.length-1)/2);
     ref=fut[clamp(Math.round(mid+(hi-mid)*pat),0,fut.length-1)];
   }
+  /* Tam Hedef: hedefi aştıracak kart bedavaya bile istenmez. */
+  if(gm()==='hedef'&&est<0) return {est:est,fut:fut,mine:mine,scar:scar,ref:ref,base:0,value:-999};
   return {est:est,fut:fut,mine:mine,scar:scar,ref:ref,base:base,value:est-(1-scar)*ref*m2};
 }
 function cpuBid(p){
@@ -10532,7 +10650,7 @@ function cpuBid(p){
   if(teamsOn()&&cur.leader!==null&&teamOf(cur.leader)===teamOf(p)) return 0;
   if(room<1){
     /* Fiyat kızıştırma (yalnızca bazı kişilikler): istemediği ama ucuz kalan kartta bir kez artırır. */
-    if(d.drive&&cur.leader!==null&&!(cur.drove&&cur.drove[p])&&me.budget>=now+lo&&now<=(estOf(cur.card,p)>=85?2:1)*u&&me.squad.length<slots()-1&&Math.random()<d.drive){
+    if(d.drive&&cur.leader!==null&&!(cur.drove&&cur.drove[p])&&me.budget>=now+lo&&now<=((gm()==='ters'?estOf(cur.card,p)<=65:estOf(cur.card,p)>=85)?2:1)*u&&me.squad.length<slots()-1&&Math.random()<d.drive){
       (cur.drove=cur.drove||{})[p]=1; return lo;
     }
     return 0;
@@ -10561,7 +10679,7 @@ function cpuTakeFree(p){
 var panelSig={}, prevBud={};
 function seriesChip(){
   var S=state.series; if(!S||!Array.isArray(S.wins)) return '';
-  var n=S.wins.reduce(function(a,b){return a+b},0)+S.draws; if(!n) return '';
+  var n=seriesN(S); if(!n) return '';
   return '<span class="series-chip" title="Seri skoru ('+n+' maç)'+(goalOf()?' · hedef '+goalOf()+' galibiyet':'')+'">Seri '+S.wins.join('–')+(goalOf()?' / '+goalOf():'')+'</span>';
 }
 function gameSkeleton(){
@@ -10573,7 +10691,7 @@ function gameSkeleton(){
   var sc=n<=3?n:(n===4?2:3);
   return '<div class="wrap game">'+
     '<header class="topbar">'+
-      '<div class="topbar-l"><span class="mini-brand">20 Dolar Kadro</span><span class="theme-chip">'+esc(state.themeName)+'</span><span class="mode-chip" title="'+esc(MODES[gm()].note)+'">'+modeLabel(gm())+'</span>'+seriesChip()+'<span id="netChip">'+netChipHTML()+'</span></div>'+
+      '<div class="topbar-l"><span class="mini-brand">20 Dolar Kadro</span><span class="theme-chip">'+esc(state.themeName)+'</span><span class="mode-chip" title="'+esc(modeTxt(gm(),'note'))+'">'+modeLabel(gm())+(gm()==='hedef'?' '+target():'')+'</span>'+seriesChip()+'<span id="netChip">'+netChipHTML()+'</span></div>'+
       '<div class="topbar-r"><span class="progress">Kart <b id="roundNo">1</b> · kalan <b id="poolLeft">'+(state.pool.length-1)+'</b></span>'+fsBtn()+soundBtn()+(netClient()?(NET.seat<0?'<button class="ghost" data-act="netPick">Koltuk seç</button>':'')+'<button class="ghost" data-act="netQuit">Odadan çık</button>':'<button class="ghost" id="quitBtn" data-act="quit">Menüye dön</button>')+'</div>'+
     '</header>'+
     '<div class="board'+(n>2?' multi':'')+(slots()>5?' many':'')+(dutchOn()?' falling':'')+'">'+
@@ -10584,7 +10702,7 @@ function gameSkeleton(){
         '<div id="bidWrap"></div>'+
         '<div id="ctrlWrap" aria-live="polite"></div>'+
         '<div id="rxWrap"></div>'+
-        '<p class="rule-note"><b>'+MODES[gm()].name+':</b> '+MODES[gm()].live+' Kalan para puan getirmez.</p>'+
+        '<p class="rule-note"><b>'+MODES[gm()].name+':</b> '+modeTxt(gm(),'live')+' Kalan para puan getirmez.</p>'+
       '</main>'+
       '<div class="pcol">'+R+'</div>'+
     '</div>'+
@@ -10605,6 +10723,7 @@ function statusOf(i){
   if(actor()===i) return 'act';
   if(cur.phase==='swap') return cur.order.indexOf(i)<0?'':cur.picks[i]!=null?'ready':'';
   if(cur.phase==='swapped') return '';
+  if(pl.done) return 'stand';
   if(cur.phase!=='result'&&cur.locked&&cur.locked.indexOf(i)>=0) return 'lock';
   if(cur.phase!=='result'&&cur.card2&&pl.squad.length+1===slots()) return 'room';
   if(cur.phase==='dutch') return pl.squad.length>=slots()?'full':'';
@@ -10617,7 +10736,7 @@ function statusOf(i){
   if((cur.phase==='bidding'||cur.phase==='auto')&&cur.inn.indexOf(i)<0) return 'out';
   return '';
 }
-var STATUS_TXT={act:'Sırada',lead:'Önde',out:'Pas',full:'Dolu',sealed:'Zarf hazır',lock:'Kilitli',room:'Tek slot',ready:'Hazır'};
+var STATUS_TXT={act:'Sırada',lead:'Önde',out:'Pas',full:'Dolu',sealed:'Zarf hazır',lock:'Kilitli',room:'Tek slot',ready:'Hazır',stand:'Durdu'};
 function statusChip(s){return s==='act'?'<span class="chip solid">Sırada</span>':s==='lead'?'<span class="chip">Önde</span>':s?'<span class="chip neutral">'+STATUS_TXT[s]+'</span>':''}
 /* Bu maçta açık olan jokerler (eski kayıtlarda yalnızca Dürbün ve Veto vardı). */
 function jkSet(k){var s=state.settings&&state.settings.jk; return s?!!s[k]:k==='peek'||k==='veto'}
@@ -10632,9 +10751,9 @@ function slotsHTML(i){
     s=pl.squad[k];
     if(s){
       pop=state.lastFilled&&state.lastFilled.p===i&&k>=state.lastFilled.i&&k<state.lastFilled.i+(state.lastFilled.m||1);
-      out+='<li class="slot full'+(pop?' pop':'')+'"><span class="art-box">'+thumbHTML(s.card.n)+'</span><span class="slot-name" title="'+esc(s.card.n+(s.card.c?' · '+s.card.c:''))+'">'+(gm()==='duello'?'<b class="row-no">'+(k+1)+'.</b> ':'')+esc(s.card.n)+'</span><span class="slot-meta"><b class="slot-price">'+s.price+'$</b><span class="slot-pw" title="Güç gizli">'+LOCK+'</span></span></li>';
+      out+='<li class="slot full'+(pop?' pop':'')+'"><span class="art-box">'+thumbHTML(s.card.n)+'</span><span class="slot-name" title="'+esc(s.card.n+(s.card.c?' · '+s.card.c:''))+'">'+(orderMode()?'<b class="row-no">'+(k+1)+'.</b> ':'')+esc(s.card.n)+'</span><span class="slot-meta"><b class="slot-price">'+s.price+'$</b><span class="slot-pw" title="Güç gizli">'+LOCK+'</span></span></li>';
     }else{
-      out+='<li class="slot empty">'+(gm()==='duello'?(k+1)+'. sıra boş':'Boş slot')+'</li>';
+      out+='<li class="slot empty">'+(pl.done?'Kapalı':gm()==='duello'?(k+1)+'. sıra boş':'Boş slot')+'</li>';
     }
   }
   return out;
@@ -10692,7 +10811,7 @@ function renderCard(){
     cw.dataset.cid=cid;
     var g=blind?null:imgOf(c.n), fb=g?' data-fb="'+esc(c.n)+'" data-key="'+esc(g.key)+'"':'';
     var evTag=ev?'<span class="tag ev ev-'+ev+'">'+esc(EVENTS[ev].label)+'</span>':'';
-    var pwTag=ev==='open'?'<span class="tag pw-open">'+(starMode()?'★ '+(c.st||1)+' · ':'')+'Güç '+c.p+'</span>':'<span class="tag hidden-pw">'+LOCK+' Güç gizli</span>';
+    var pwTag=ev==='open'?'<span class="tag pw-open">'+(starMode()?starTxt(cardS(c))+(gm()==='ters'?' puan':'')+' · ':'')+'Güç '+c.p+'</span>':'<span class="tag hidden-pw">'+LOCK+' Güç gizli</span>';
     cw.innerHTML='<div class="card'+(stay?'':' enter')+(ev?' has-ev':'')+'"><div class="card-art'+(g?' has-img'+(g.logo?' logo':''):'')+'"><span class="art-box" style="width:100%;height:100%">'+(blind?blindSvg():artSvg(c.n))+'</span>'+
       (g?(g.logo?'':'<img class="ci-bg" src="'+esc(g.src)+'" alt="" aria-hidden="true"'+fb+'>')+'<img class="ci" src="'+esc(g.src)+'" alt="'+esc(c.n)+'"'+fb+'>':'')+
       (blind?'':'<button type="button" class="pic-btn" data-act="pic" data-n="'+esc(c.n)+'" aria-label="'+(g&&g.mine?'Bu kartın resmini değiştir':'Bu karta kendi resmini ekle')+'" title="'+(g&&g.mine?'Resmini değiştir':'Kendi resmini ekle')+'">'+CAM_ICON+'</button>')+'</div>'+
@@ -10772,7 +10891,7 @@ function bannerHTML(){
 function kbd(k){return '<span class="kbd" aria-hidden="true">'+k+'</span>'}
 function jokerBtns(p,offer){
   var cur=state.cur, h='';
-  if(canPeek(p)&&!cur.peeks[p]) h+='<button class="btn jk-btn" data-act="peek"'+jkAttr(p)+' aria-keyshortcuts="D">'+kbd('D')+'Dürbün<small>'+(cur.card2?'kapalı kartın ':'')+(starMode()?'yıldızı':'gücü')+(cur.card2?'':' aralıkta gör')+'</small></button>';
+  if(canPeek(p)&&!cur.peeks[p]) h+='<button class="btn jk-btn" data-act="peek"'+jkAttr(p)+' aria-keyshortcuts="D">'+kbd('D')+'Dürbün<small>'+(cur.card2?'kapalı kartın ':'')+starWord()+(cur.card2?'':' aralıkta gör')+'</small></button>';
   if(!offer&&canVeto(p)) h+='<button class="btn jk-btn" data-act="veto"'+jkAttr(p)+' aria-keyshortcuts="V">'+kbd('V')+'Veto<small>'+(cur.card2?'paketi':'kartı')+' ele</small></button>';
   if(!offer) h+=lockBtn(p);
   return h;
@@ -10812,20 +10931,20 @@ function renderCtrl(){
       (rest.length?'<small>bu karttan çekilirsin</small>':'<small>kartı '+esc(Pl[cur.leader].name)+' alır ('+cur.bid+'$)</small>');
     var jk=jokerBtns(p,false);
     html='<div class="ctrl" style="'+pv(p)+'">'+turnLine(p)+'<div class="raises" style="--rn:'+IN.length+'">'+incs+'</div>'+
-      '<div class="passrow"><button class="btn pass" data-act="pass" aria-keyshortcuts="P">'+kbd('P')+'Pas Geç'+passSmall+'</button>'+jk+'</div>'+lockPick(p)+
+      '<div class="passrow"><button class="btn pass" data-act="pass" aria-keyshortcuts="P">'+kbd('P')+'Pas Geç'+passSmall+'</button>'+standBtn(p)+jk+'</div>'+lockPick(p)+
       '<p class="msg">'+esc(cur.msg||'Teklif ver ya da pas geç.')+'</p>'+modeHint(p)+notesHTML()+'</div>';
   }else if(cur.phase==='offer'){
     var q=cur.offerTo, why, solo=cur.offerKind==='solo', sf=solo?skipFee(q):0, canSkip=!solo||Pl[q].budget>=sf;
     if(solo){
       why=(n===2?Pl[1-q].name+' kadrosunu doldurdu. ':'Diğer herkesin kadrosu doldu. ')+(canSkip
         ?'Kart açık artırmasız, ücretsiz teklif ediliyor. Geçersen '+sf+'$ geçiş ücreti ödersin; her geçişte ücret '+moneyUnit()+'$ artar.'
-        :'Geçiş ücreti '+sf+'$, bütçen yetmiyor: gelen kartı almak zorundasın.');
+        :'Geçiş ücreti '+sf+'$, bütçen yetmiyor: '+(canStand(q)?'kartı al ya da dur.':'gelen kartı almak zorundasın.'));
     }else{
       why=(cur.emptySeal?'Bütün zarflar boş çıktı; sıra önceliği sende.':n===2?Pl[1-q].name+' pas geçti.':'Diğer herkes pas geçti.')+' '+(cur.card2?'Paket':'Kart')+' sana ücretsiz teklif ediliyor.';
     }
     var jo=jokerBtns(q,true);
     html='<div class="ctrl" style="'+pv(q)+'">'+turnLine(q)+'<p class="why">'+esc(why)+'</p><div class="duo"><button class="btn raise" data-act="take" aria-keyshortcuts="A">'+kbd('A')+(cur.card2?'Paketi':'Kartı')+' al<small>ücretsiz</small></button><button class="btn pass" data-act="skip" aria-keyshortcuts="G"'+(canSkip?'':' disabled')+'>'+kbd('G')+'Geç<small>'+(solo?sf+'$ geçiş ücreti':'kart elenir')+'</small></button></div>'+
-      (jo?'<div class="passrow">'+jo+'</div>':'')+modeHint(q)+notesHTML()+'</div>';
+      (jo||canStand(q)?'<div class="passrow">'+standBtn(q)+jo+'</div>':'')+modeHint(q)+notesHTML()+'</div>';
   }else if(cur.phase==='sealed'){
     var sp=netClient()?NET.seat:cur.turn, spl=Pl[sp], skey=cur.card.id+':'+sp;
     if(sealKey!==skey){sealKey=skey; sealVal=0}
@@ -10842,7 +10961,7 @@ function renderCtrl(){
         '<div class="seal-num" id="sealNum">'+(sealVal>0?sealVal+'$':'Boş')+'</div>'+
         '<button class="btn pass seal-step" data-act="sealAdj" data-d="1" aria-label="Teklifi artır"'+(sealVal>=mx?' disabled':'')+'>+</button></div>'+
         '<div class="seal-chips">'+chips.map(function(v){return '<button type="button" class="ghost'+(v===sealVal?' on':'')+'" data-act="sealSet" data-v="'+v+'">'+(v===0?'Boş':v===mx&&base.indexOf(v)<0?'Hepsi '+v+'$':v+'$')+'</button>'}).join('')+'</div>'+
-        '<div class="passrow"><button class="btn raise seal-go" data-act="seal" aria-keyshortcuts="Enter">'+kbd('↵')+'Zarfı kapat<small>'+(sealVal>0?sealVal+'$ teklif':'bu karta teklif yok')+'</small></button>'+(sp===cur.turn?jokerBtns(sp,false):'')+'</div>'+(sp===cur.turn?lockPick(sp):'')+
+        '<div class="passrow"><button class="btn raise seal-go" data-act="seal" aria-keyshortcuts="Enter">'+kbd('↵')+'Zarfı kapat<small>'+(sealVal>0?sealVal+'$ teklif':'bu karta teklif yok')+'</small></button>'+standBtn(sp)+(sp===cur.turn?jokerBtns(sp,false):'')+'</div>'+(sp===cur.turn?lockPick(sp):'')+
         '<p class="msg">Teklifin gizli kalır, zarflar birlikte açılır. En yüksek teklif kartı alır ve yazdığını öder.</p>'+modeHint(sp)+notesHTML()+'</div>';
     }
   }else if(cur.phase==='swap'){
@@ -10888,7 +11007,7 @@ function stealHTML(){
 function dutchSig(L){
   var cur=state.cur;
   return [cur.card.id,L.join('.'),cur.inn.join('.'),cur.notes.length,cur.msg,lockOpen,L.map(function(i){
-    var j=state.players[i].jokers||{}; return [j.peek?1:0,j.veto?1:0,canLock(i)?1:0,cur.peeks[i]?1:0].join('')}).join('.')].join('|');
+    var j=state.players[i].jokers||{}; return [j.peek?1:0,j.veto?1:0,canLock(i)?1:0,cur.peeks[i]?1:0,canStand(i)?1:0,standArm].join('')}).join('.')].join('|');
 }
 function dutchPaint(cw,L){
   L.forEach(function(p){
@@ -10911,8 +11030,8 @@ function dutchHTML(L){
     if(!one){
       if(canPeek(p)&&!cur.peeks[p]) jk+='<button type="button" class="ghost" data-act="peek" data-p="'+p+'" aria-label="Dürbün" title="Dürbün">D</button>';
       if(canVeto(p)) jk+='<button type="button" class="ghost" data-act="veto" data-p="'+p+'" aria-label="Veto: kartı ele" title="Veto">V</button>';
-      jk+=lockBtn(p,true); if(jk) jk='<div class="djk">'+jk+'</div>';
-    }else{jk=jokerBtns(p,false); if(jk) jk='<div class="passrow">'+jk+'</div>'}
+      jk+=lockBtn(p,true)+standBtn(p,true); if(jk) jk='<div class="djk">'+jk+'</div>';
+    }else{jk=standBtn(p)+jokerBtns(p,false); if(jk) jk='<div class="passrow">'+jk+'</div>'}
     return '<div class="dcell" style="'+pv(p)+'"><button class="btn dbuy" data-act="buy" data-p="'+p+'" aria-keyshortcuts="'+(one?'A':p+1)+'">'+kbd(one?'A':p+1)+'<span>AL</span><span class="dpr"></span><small>'+esc(pl.name)+' · '+pl.budget+'$ var</small></button>'+jk+'</div>';
   }).join('');
   return '<div class="ctrl" aria-live="off"'+(one?' style="'+pv(L[0])+'"':'')+'><div class="dutch'+(L.length>2?' many':'')+'" style="--dn:'+(L.length>4?3:L.length===4?2:L.length)+'">'+cells+'</div>'+
@@ -10935,26 +11054,47 @@ function packHTML(open){
 }
 
 /* ---------- sonuç ekranı ---------- */
+var TGT_SLOT=7, STEP_PTS=5, CAP_X=3;
 /* ---------- oyun modları ----------
    Gizli güçlerin oyun sonunda nasıl puana çevrildiğini belirler. Kalan para hiçbir modda puan getirmez. */
 var MODES={
-  duello:{name:'Düello',icon:'⚔️',
+  duello:{name:'Düello',tag:'Sıra sıra kapışma',icon:'⚔️',
     note:'Kartlar alınma sırasıyla kapışır: 1. kartın rakibin 1. kartıyla, 2. kartın 2. kartıyla. Her sırada geçtiğin rakip başına 1 puan.',
     live:'Her sırada geçtiğin rakip başına 1 puan. Kartı kaçıncı sıraya aldığın önemli.',
     end:'Her sırada geçilen rakip başına 1 puan. Eşitlikte toplam güç, sonra en güçlü kart belirler.'},
-  yildiz:{name:'Yıldız',icon:'⭐',
+  yildiz:{name:'Yıldız',tag:'Yıldız ve uyum topla',icon:'⭐',
     note:'Her kart temasındaki yerine göre 1–10 yıldız alır. Aynı kategoriden 2 kart +1, 3 kart +4, 4 kart +8, 5 kart +12, sonraki her kart +4 uyum puanı verir.',
     live:'Yıldızlar toplanır, aynı kategoriden kartlar uyum puanı verir (2 kart +1, 3 kart +4, 4 kart +8, 5 kart +12, sonrası +4).',
     end:'Yıldızların toplamı + kadro uyumu. Eşitlikte toplam güç, sonra en güçlü kart belirler.'},
-  zayif:{name:'Zayıf Halka',icon:'🔗',
+  zayif:{name:'Zayıf Halka',tag:'En zayıfın iki kez sayılır',icon:'🔗',
     note:'Yıldızlar toplanır, en zayıf kartın yıldızı bir kez daha eklenir. Boş slotu kalan bu ek puanı alamaz.',
     live:'Yıldızlar toplanır, en zayıf kartın bir kez daha sayılır. Boş slot bırakan ek puan alamaz.',
     end:'Yıldızların toplamı + en zayıf kartın yıldızı. Eşitlikte toplam güç, sonra en güçlü kart belirler.'},
-  podyum:{name:'Podyum',icon:'🥇',
+  podyum:{name:'Podyum',tag:'Bütün kartlar yarışır',icon:'🥇',
     note:'Alınan bütün kartlar puan getirir. Kartlar güce göre sıralanır: en zayıfı 1 puan, üstündeki her kart 1 puan fazla. En güçlü üç karta ayrıca +10, +6 ve +3 madalya puanı eklenir.',
     live:'Alınan her kart puan getirir: en zayıfı 1, üstündeki her kart 1 fazla. En güçlü üç karta +10, +6 ve +3 eklenir.',
     end:'En zayıf kart 1 puan, üstündeki her kart 1 puan fazla getirir; en güçlü üç karta +10, +6 ve +3 eklenir. Eşitlikte toplam güç, sonra en güçlü kart belirler.'},
-  oylama:{name:'Oylama',icon:'🗳️',
+  kaptan:{name:'Kaptan',tag:'Kaptanın 3 kat sayılır',icon:'🎖️',
+    note:'Kartların yıldızları (1–10) toplanır. Maç bitince, güçler açılmadan önce kadrondan bir kaptan seçersin; kaptanın yıldızı 3 kat sayılır.',
+    live:'Yıldızlar toplanır. Maç bitince bir kaptan seçersin, onun yıldızı 3 kat sayılır.',
+    end:'Yıldızlar toplanır, kaptanın yıldızı 3 kat sayılır. Eşitlikte toplam güç, sonra en güçlü kart belirler.'},
+  taktik:{name:'Taktik',tag:'Kadronu gizlice diz',icon:'♟️',
+    note:'Maç bitince, güçler açılmadan önce herkes kadrosunu gizlice dizer. Aynı sıradaki kartlar kapışır; geçtiğin her rakip için o sıranın puanını alırsın. En değerli sıra 1. sıradır, son sıra 1 puandır (5 slotta 5, 4, 3, 2, 1).',
+    live:'Maç bitince kadronu gizlice dizersin, aynı sıradaki kartlar kapışır. 1. sıra en değerlisi, son sıra 1 puan.',
+    end:'Her sırada geçilen rakip başına o sıranın puanı: 1. sıra en değerlisi, son sıra 1 puan. Eşitlikte toplam güç, sonra en güçlü kart belirler.'},
+  ters:{name:'Ters Köşe',tag:'Zayıf kart kazandırır',icon:'🙃',
+    note:'Zayıf kartlar kazandırır: destenin en zayıf kartları 10 puan, en güçlüleri 1 puan getirir. Boş slot puan getirmez.',
+    live:'Zayıf kartlar kazandırır: destenin en zayıfları 10 puan, en güçlüleri 1 puan. Boş slot puansız.',
+    end:'Destenin en zayıf kartları 10, en güçlüleri 1 puan getirir. Eşitlikte toplam gücü az olan, sonra en zayıf kart belirler.'},
+  hedef:{name:'Tam Hedef',tag:'Yaklaş ama aşma',icon:'🎯',
+    note:'Kartların yıldızları (1–10) toplanır. Hedef {T} yıldız (slot başına '+TGT_SLOT+'). Hedefe en çok yaklaşan kazanır, aşan yanar ve 0 puan alır. Kadronun yarısı dolunca “Dur” diyerek kadronu kapatabilirsin. Herkes yanarsa hedefi en az aşan kazanır.',
+    live:'Yıldız toplamı {T} hedefine en çok yaklaşan kazanır, aşan yanar ve 0 puan alır. “Dur” dersen kadron kapanır.',
+    end:'Hedef {T} yıldız: en çok yaklaşan kazanır, aşan yanar. Herkes yandıysa hedefi en az aşan kazanır. Eşitlikte toplam güç belirler.'},
+  merdiven:{name:'Merdiven',tag:'Hep daha güçlüsünü al',icon:'🪜',
+    note:'Kartların yıldızları (1–10) toplanır. Bir önceki aldığından daha güçlü olan her kart +'+STEP_PTS+' basamak puanı getirir. Zayıftan güçlüye doğru almaya çalış.',
+    live:'Yıldızlar toplanır. Bir önceki aldığından daha güçlü olan her kart +'+STEP_PTS+' basamak puanı getirir.',
+    end:'Yıldızların toplamı + bir öncekinden güçlü olan her kart için '+STEP_PTS+' basamak puanı. Eşitlikte toplam güç, sonra en güçlü kart belirler.'},
+  oylama:{name:'Oylama',tag:'Kazananı siz seçin',icon:'🗳️',
     note:'Kazananı oyuncular seçer: herkes kendisininki dışındaki kadroları 1, 2, 3… diye sıralar. Üst sıra daha çok puan verir. En az 3 oyuncu ister.',
     live:'Oyun bitince herkes diğer kadroları 1, 2, 3… diye sıralar. Güç değil, oylar kazandırır.',
     end:'Her oyda en alttaki kadro 1 puan, her üst sıra 1 puan fazlasını alır. Eşitlikte toplam güç, sonra en güçlü kart belirler.'}
@@ -10962,8 +11102,19 @@ var MODES={
 var MODE_KEYS=Object.keys(MODES), COMBO=[0,0,1,4,8,12,16,20,24,28,32], MEDAL=[10,6,3], MEDAL_I=['🥇','🥈','🥉'], GOLD_STAR=3, GOLD_VOTE=1, VALUE=3;
 function priceVal(){return VALUE/moneyRatio()}
 function gm(){return state.settings&&MODES[state.settings.score]?state.settings.score:'duello'}
-function starMode(){var m=gm(); return m==='yildiz'||m==='zayif'}
+var STAR_M={yildiz:1,zayif:1,kaptan:1,hedef:1,merdiven:1,ters:1};
+/* Kartın yıldızla değerlendirildiği modlar. Ters Köşe'de yıldız yerine 11 − yıldız kadar puan geçerlidir. */
+function starMode(){return !!STAR_M[gm()]}
+/* Kartların kadrodaki sırası önemli mi (Yer Değiştir jokeri ve sıra numaraları). */
+function orderMode(k){k=k||gm(); return k==='duello'||k==='merdiven'}
 function modeLabel(k){return MODES[k].icon+' '+MODES[k].name}
+function modeTxt(k,f,S){return MODES[k][f].replace('{T}',TGT_SLOT*(S||slots()))}
+function starWord(){return gm()==='ters'?'puanı':starMode()?'yıldızı':'gücü'}
+function starTxt(v){return (gm()==='ters'?'+':'★')+v}
+function isUp(i,k){var q=state.players[i].squad; return gm()==='merdiven'&&k>0&&!!q[k]&&q[k].card.p>q[k-1].card.p}
+/* Özet ve unvanlarda kartın işe yararlığı: Ters Köşe'de zayıf kart değerlidir. */
+function worth(p){return gm()==='ters'?139-p:p}
+function tieTxt(by){var m=gm(); return m==='ters'?(by==='power'?'toplam gücün azlığı':'en zayıf kart'):m==='hedef'?(by==='power'?'hedefe yakınlık':'toplam güç'):by==='power'?'toplam güç':'en güçlü kart'}
 /* Yıldız: kartın kendi destesindeki yeri; en iyi onda birlik dilim 10, en zayıf dilim 1. */
 function setStars(cards){
   var n=cards.length;
@@ -10973,8 +11124,9 @@ function setStars(cards){
   });
 }
 function effP(c){return c.p+(c.ev==='gold'?GOLD_PTS:0)}
-function effS(c){return (c.st||1)+(c.ev==='gold'?GOLD_STAR:0)}
-function goldTxt(){var m=gm(); return starMode()?'+'+GOLD_STAR+' yıldız':m==='oylama'?'+'+GOLD_VOTE+' oy puanı':'+'+GOLD_PTS+' güç'}
+function cardS(c){return gm()==='ters'?11-(c.st||1):c.st||1}
+function effS(c){return cardS(c)+(c.ev==='gold'?GOLD_STAR:0)}
+function goldTxt(){var m=gm(); return m==='ters'?'+'+GOLD_STAR+' puan':starMode()?'+'+GOLD_STAR+' yıldız':m==='oylama'?'+'+GOLD_VOTE+' oy puanı':'+'+GOLD_PTS+' güç'}
 function evNote(k){return k==='gold'?'Alan oyuncuya oyun sonunda '+goldTxt()+' getirir.':k==='cash'?'Alan oyuncu ödediği paranın '+cashBack()+'$’ını geri alır.':EVENTS[k].note}
 function combosOf(sq){
   var n={}, o=[]; sq.forEach(function(s){var c=s.card.c; if(!c) return; if(!n[c]){n[c]=0; o.push(c)} n[c]++});
@@ -10985,16 +11137,16 @@ function combosOf(sq){
 function scoreAll(){
   var Pl=state.players, m=gm(), S=slots(), tm=teamsOn(), i, k;
   var R=Pl.map(function(pl){
-    var o={power:0,best:0,pts:[],med:[],base:0,extra:[],total:0,votes:{}};
+    var o={power:0,best:0,pts:[],med:[],base:0,extra:[],total:0,votes:{},cap:-1};
     pl.squad.forEach(function(s){o.power+=s.card.p; if(s.card.p>o.best) o.best=s.card.p; o.pts.push(starMode()?effS(s.card):0)});
     return o;
   });
-  if(m==='duello'){
+  if(m==='duello'||m==='taktik'){
     for(k=0;k<S;k++) Pl.forEach(function(pl,a){
       var s=pl.squad[k]; if(!s) return;
       Pl.forEach(function(o,b){
         if(b===a||(tm&&teamOf(a)===teamOf(b))) return;
-        var t=o.squad[k]; if(!t||effP(t.card)<effP(s.card)) R[a].pts[k]++;
+        var t=o.squad[k]; if(!t||effP(t.card)<effP(s.card)) R[a].pts[k]+=m==='taktik'?S-k:1;
       });
     });
   }else if(m==='podyum'){
@@ -11014,17 +11166,29 @@ function scoreAll(){
     if(m==='yildiz') combosOf(sq).forEach(function(c){o.extra.push({k:'Uyum: '+c.n+' × '+c.c,s:'uyum',v:c.v})});
     if(m==='zayif') o.extra.push({k:sq.length>=S?'En zayıf kart':'En zayıf kart (boş slot var)',s:'en zayıf',v:sq.length>=S?Math.min.apply(null,o.pts):0});
     if(m==='oylama'){i=sq.filter(function(s){return s.card.ev==='gold'}).length; if(i) o.extra.push({k:'Altın kart',s:'altın kart',v:i*GOLD_VOTE})}
+    if(m==='kaptan'){
+      var cv=state.vote&&state.vote.v&&state.vote.v[a], c=Array.isArray(cv)?sq[cv[0]]:null;
+      if(c){o.cap=cv[0]; o.extra.push({k:'Kaptan: '+c.card.n,s:'kaptan',v:(CAP_X-1)*effS(c.card)})}
+    }
+    if(m==='merdiven'){i=sq.filter(function(_,j){return isUp(a,j)}).length; if(i) o.extra.push({k:'Basamak: '+i+' × '+STEP_PTS,s:'basamak',v:i*STEP_PTS})}
+    o.t1=o.power; o.t2=o.best;
+    if(m==='hedef'){
+      var T=target(), d=T-o.base; o.t1=-Math.abs(d); o.t2=o.power; o.burn=d<0;
+      o.extra.push(d<0?{k:'Hedef '+T+' aşıldı',v:-o.base,t:'yandı'}:{k:'Hedef '+T,v:0,t:d?d+' eksik':'tam isabet'});
+    }
+    if(m==='ters'){o.t1=-o.power-100*(S-sq.length); o.t2=-sq.reduce(function(x,q){return Math.min(x,q.card.p)},100)}
     o.total=o.extra.reduce(function(x,e){return x+e.v},o.base);
   });
   return R;
 }
-function baseLabel(){var m=gm(); return m==='duello'?'Sıra puanı':m==='podyum'?'Podyum puanı':m==='oylama'?'Oy puanı':'Yıldız toplamı'}
+function baseLabel(){var m=gm(); return m==='duello'?'Sıra puanı':m==='podyum'?'Podyum puanı':m==='taktik'?'Sıra puanı':m==='ters'?'Ters puan':m==='oylama'?'Oy puanı':'Yıldız toplamı'}
 /* Tek satırlık puan dökümü: kopyalanan metin ve sonuç resmi için. */
 function scNote(s){
+  if(gm()==='hedef') return 'yıldız '+s.base+' / hedef '+target()+(s.burn?', yandı':'')+' · güç '+s.power;
   if(!s.extra.length) return 'güç '+s.power;
   return (starMode()?'yıldız ':'oy ')+s.base+s.extra.map(function(e){return ' + '+e.s+' '+e.v}).join('')+' · güç '+s.power;
 }
-function peekTxt(r){return r[2]?'★ '+r[0]+'–'+r[1]:r[0]+'–'+r[1]}
+function peekTxt(r){return r[2]?(gm()==='ters'?'+'+r[0]+'–'+r[1]+' puan':'★ '+r[0]+'–'+r[1]):r[0]+'–'+r[1]}
 function skipFee(q){return (SKIP_FEE+(state.players[q].skips||0))*moneyUnit()}
 /* Sırası gelen oyuncuya moda göre küçük bir ipucu (yalnızca herkese açık bilgiler). */
 function modeHint(p){
@@ -11039,11 +11203,26 @@ function modeHint(p){
     var n=pl.squad.filter(function(s){return s.card.c===c.c}).length;
     if(n) t='Kadronda <b>'+esc(c.c)+'</b> kategorisinden '+n+' kart var; bunu alırsan uyum puanın '+(COMBO[Math.min(n+1,10)]-COMBO[Math.min(n,10)])+' artar.';
   }
+  else if(m==='merdiven'&&k) t='Son aldığın kart: <b>'+esc(pl.squad[k-1].card.n)+'</b>. Bu kart ondan güçlüyse +'+STEP_PTS+' basamak puanı.';
+  else if(m==='hedef') t='Hedef <b>'+target()+' yıldız</b>. Kadronda '+(k?k+' kart var':'henüz kart yok')+(canStand(p)?'; yeter dersen “Dur”.':'.');
+  else if(m==='ters') t='Bu modda <b>zayıf</b> kart kazandırır.';
+  else if(m==='taktik') t='Sırayı şimdi düşünme: kadronu maç bitince dizeceksin.';
   return t?'<p class="mode-hint">'+t+'</p>':'';
 }
 
-/* ---------- oylama ---------- */
+/* ---------- maç sonu seçimi: Oylama, Kaptan, Taktik ----------
+   Kadrolar kurulunca, güçler açılmadan önce herkes gizlice seçim yapar; seçimler state.vote.v[koltuk] dizisidir.
+   Oylama: diğer kadroların sırası, Kaptan: tek kart, Taktik: kendi kartlarının yeni sırası. */
 var voteSel=[], voteKey='', voteOpen=false;
+var PICK={
+  oylama:{h:'Kendi kadron dışındakileri en iyiden en zayıfa sırala. Güçler oylamadan sonra açılır.',turn:'Oy sırası',ready:'oyumu vereceğim',go:'Oyumu ver',
+    wait:'Oylar telefonlardan bekleniyor…',sent:'Oyun alındı. Diğer oylar bekleniyor…',other:'Oyuncular oy veriyor…',here:'bu ekrandan oy versin',say:'Oylama başladı.'},
+  kaptan:{h:'Güçler açılmadan önce herkes kadrosundan bir kaptan seçer. Kaptanın yıldızı 3 kat sayılır.',turn:'Kaptan seçme sırası',ready:'kaptanımı seçeceğim',go:'Kaptanım bu',
+    wait:'Kaptanlar telefonlardan bekleniyor…',sent:'Kaptanın belli. Diğer oyuncular bekleniyor…',other:'Oyuncular kaptanını seçiyor…',here:'bu ekrandan seçsin',say:'Kaptanını seç.'},
+  taktik:{h:'Güçler açılmadan önce herkes kadrosunu gizlice dizer. Aynı sıradaki kartlar kapışır; 1. sıra en değerlisidir.',turn:'Diziliş sırası',ready:'kadromu dizeceğim',go:'Dizilişim bu',
+    wait:'Dizilişler telefonlardan bekleniyor…',sent:'Dizilişin alındı. Diğer oyuncular bekleniyor…',other:'Oyuncular kadrosunu diziyor…',here:'bu ekrandan dizsin',say:'Kadronu diz.'}
+};
+function voteNeed(p){var m=gm(), n=state.players[p].squad.length; return m==='kaptan'?Math.min(1,n):m==='taktik'?n:N()-1}
 /* Bilgisayarın oyu: kadroları kendi tahminiyle toplar, zorluğuna göre şaşar. */
 function cpuVote(p){
   var d=diffOf(p), v={};
@@ -11053,11 +11232,46 @@ function cpuVote(p){
   });
   return Object.keys(v).map(Number).sort(function(a,b){return v[b]-v[a]});
 }
+/* Bilgisayarın kaptanı: en güçlü sandığı kart. */
+function cpuCaptain(p){
+  var b=-1, bv=-1; state.players[p].squad.forEach(function(s,i){var v=botStar(s.card,p)+estOf(s.card,p)/1000; if(v>bv){bv=v; b=i}});
+  return b<0?[]:[b];
+}
+/* Bilgisayarın dizilişi: birkaç dizilişi, rakiplerin olası dizilişlerine karşı dener ve en iyisini seçer.
+   Dizilişler güçlüden zayıfa sıralamanın karıştırılmış hâlidir; bazen en zayıf kart ilk sıraya feda edilir. */
+function cpuLineup(p){
+  var S=slots(), d=diffOf(p), A=d.noise>10?[1,1]:d.noise>5?[10,8]:[40,24], riv=[], R=[], best=null, bv=-1, c, q;
+  function est(s){return estOf(s.card,p)+(s.card.ev==='gold'?GOLD_PTS:0)}
+  function line(v,amp,trick){
+    var z=v.map(function(x){return x+gauss()*amp}), o=v.map(function(_,i){return i}).sort(function(a,b){return z[b]-z[a]});
+    if(trick&&o.length>2) o.unshift(o.pop());
+    return o;
+  }
+  var mine=state.players[p].squad.map(est);
+  state.players.forEach(function(o,i){if(i!==p&&!(teamsOn()&&teamOf(i)===teamOf(p))) riv.push(o.squad.map(est))});
+  for(q=0;q<A[1];q++) R.push(riv.map(function(v){return line(v,8,Math.random()<.25).map(function(i){return v[i]})}));
+  for(c=0;c<A[0];c++){
+    var o=line(mine,c?14:A[0]===1?20:4,c%3===2), s=0;
+    R.forEach(function(L){L.forEach(function(v){o.forEach(function(i,k){if(k>=v.length||v[k]<mine[i]) s+=S-k})})});
+    if(s>bv){bv=s; best=o}
+  }
+  return best||[];
+}
 function voteLeft(){var V=state.vote&&state.vote.v||{}; return allSeats().filter(function(i){return V[i]==null})}
 function startVote(){
-  state.vote={v:{}}; NET.voteLocal=-1; voteKey='';
-  state.players.forEach(function(p,i){if(p.cpu) state.vote.v[i]=cpuVote(i)});
-  state.screen=voteLeft().length?'vote':'end';
+  var m=gm(); state.vote={v:{}}; NET.voteLocal=-1; voteKey='';
+  state.players.forEach(function(p,i){
+    if(p.cpu) state.vote.v[i]=m==='kaptan'?cpuCaptain(i):m==='taktik'?cpuLineup(i):cpuVote(i);
+    else if(m!=='oylama'&&p.squad.length<2) state.vote.v[i]=p.squad.map(function(_,k){return k});
+  });
+  if(voteLeft().length) state.screen='vote'; else voteDone();
+}
+/* Bütün seçimler tamam: Taktik'te kadrolar yeni sırasına dizilir. */
+function voteDone(){
+  if(gm()==='taktik') state.players.forEach(function(p,i){
+    var v=state.vote.v[i]; if(Array.isArray(v)&&v.length===p.squad.length) p.squad=v.map(function(k){return p.squad[k]});
+  });
+  state.screen='end'; state.revealed=false;
 }
 /* Bu ekranda sırası gelen seçmen; yoksa -1. */
 function voteSeat(){
@@ -11067,52 +11281,71 @@ function voteSeat(){
   return L.length?L[0]:-1;
 }
 function doVote(seat,o){
-  var n=N(), seen={}, i, x;
-  if(state.screen!=='vote'||!isHuman(seat)||voteLeft().indexOf(seat)<0||!Array.isArray(o)||o.length!==n-1) return false;
-  for(i=0;i<o.length;i++){x=o[i]; if(typeof x!=='number'||x%1!==0||x<0||x>=n||x===seat||seen[x]) return false; seen[x]=1}
+  var oy=gm()==='oylama', seen={}, i, x;
+  if(state.screen!=='vote'||!isHuman(seat)||voteLeft().indexOf(seat)<0||!Array.isArray(o)||o.length!==voteNeed(seat)) return false;
+  var n=oy?N():state.players[seat].squad.length;
+  for(i=0;i<o.length;i++){x=o[i]; if(typeof x!=='number'||x%1!==0||x<0||x>=n||(oy&&x===seat)||seen[x]) return false; seen[x]=1}
   state.vote.v[seat]=o.slice(); sfx('bid');
   if(NET.voteLocal===seat) NET.voteLocal=-1;
-  if(!voteLeft().length){state.screen='end'; state.revealed=false; sfx('drum')}
+  if(!voteLeft().length){voteDone(); sfx('drum')}
   render(); return true;
+}
+function voteTap(i){
+  var p=voteSeat(), x=voteSel.indexOf(i), m=gm(); if(state.screen!=='vote'||p<0||(m==='oylama'&&i===p)) return;
+  if(x>=0) voteSel.splice(x,1); else if(m==='kaptan') voteSel=[i]; else voteSel.push(i);
+  voteMark();
 }
 function voteChips(){
   var L=voteLeft();
   return state.players.map(function(pl,i){var w=L.indexOf(i)>=0; return '<span class="chip'+(w?' neutral"':'" style="'+pv(i)+'"')+'>'+esc(pl.name)+(w?' · bekleniyor':' ✓')+'</span>'}).join('');
 }
+function voteStep(need){
+  var m=gm(), k=voteSel.length, S=slots();
+  if(m==='kaptan') return k?'Kaptanın hazır. Değiştirmek istersen başka bir karta bas.':'En güçlü olduğunu düşündüğün karta bas.';
+  if(m==='taktik') return k>=need?'Dizilişin hazır. Değiştirmek istersen bir karta yeniden bas.':'Şimdi '+(k+1)+'. sıran ('+(S-k)+' puan) için bir karta bas.';
+  return k>=need?'Sıralaman hazır. Değiştirmek istersen bir kadroya yeniden bas.':k?'Şimdi '+(k+1)+'. sıradaki kadroya bas.':'En beğendiğin kadroya bas: 1. sıra.';
+}
 /* Seçim değişince yalnızca numaralar yenilenir; kart resimleri yeniden yüklenmez. */
 function voteMark(){
-  var need=N()-1, full=voteSel.length===need;
-  document.querySelectorAll('.vsq[data-i]').forEach(function(el){
-    var r=voteSel.indexOf(+el.dataset.i), b=el.querySelector('.vrank');
+  var p=voteSeat(); if(p<0) return;
+  var need=voteNeed(p), full=voteSel.length===need, m=gm();
+  document.querySelectorAll('.vtap[data-i]').forEach(function(el){
+    var r=voteSel.indexOf(+el.dataset.i), b=el.querySelector('.vrank'), v=el.querySelector('.vp');
     el.setAttribute('aria-pressed',r>=0?'true':'false'); el.classList.toggle('on',r>=0);
-    if(b) b.textContent=r>=0?r+1:'';
+    if(b) b.textContent=r<0?'':m==='kaptan'?'K':r+1;
+    if(v) v.textContent=r<0?'':m==='kaptan'?'Kaptan · 3 kat':(r+1)+'. sıra · '+(slots()-r)+' puan';
   });
   var s=$('#voteStep'), g=$('#voteGo'), c=$('#voteClr');
-  if(s) s.textContent=full?'Sıralaman hazır. Değiştirmek istersen bir kadroya yeniden bas.':voteSel.length?'Şimdi '+(voteSel.length+1)+'. sıradaki kadroya bas.':'En beğendiğin kadroya bas: 1. sıra.';
+  if(s) s.textContent=voteStep(need);
   if(g) g.disabled=!full; if(c) c.disabled=!voteSel.length;
 }
 function renderVote(){
-  var Pl=state.players, n=N(), S=slots(), me=voteSeat(), L=voteLeft(), host=!netClient();
+  var Pl=state.players, n=N(), S=slots(), m=gm(), T=PICK[m]||PICK.oylama, own=m!=='oylama', me=voteSeat(), L=voteLeft(), host=!netClient();
   var key=(host?NET.game|0:NET.g|0)+':'+me; if(voteKey!==key){voteKey=key; voteSel=[]; voteOpen=false}
-  var curtain=me>=0&&host&&humanCount()>=2&&!voteOpen, sig=[key,curtain,me<0?L.join():''].join('|');
+  /* Kaptan seçimi rakibe bilgi vermez; perde gerekmez. */
+  var curtain=me>=0&&host&&humanCount()>=2&&!voteOpen&&m!=='kaptan', sig=[key,curtain,me<0?L.join():''].join('|');
   if(app.dataset.screen==='vote'&&app.dataset.vsig===sig&&$('#voteWho')){$('#voteWho').innerHTML=voteChips(); return}
   var first=app.dataset.screen!=='vote'; app.dataset.screen='vote'; app.dataset.vsig=sig;
   var pick=me>=0&&!curtain, box;
-  if(curtain) box='<div class="ctrl" style="'+pv(me)+'"><p class="why">Oy sırası <b>'+esc(Pl[me].name)+'</b> oyuncusunda. Cihazı ona verin; diğerleri ekrana bakmasın.</p><button class="btn raise" data-act="voteOpen">Hazırım<small>oyumu vereceğim</small></button></div>';
-  else if(pick) box='<div class="ctrl vote-bar" style="'+pv(me)+'"><p class="why"><b>'+esc(Pl[me].name)+'</b>: <span id="voteStep" aria-live="polite"></span></p><div class="passrow"><button class="btn pass" id="voteClr" data-act="voteClear">Temizle</button><button class="btn raise" id="voteGo" data-act="voteSend">Oyumu ver</button></div></div>';
-  else box='<div class="ctrl"><div class="thinking"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span>'+(host?'Oylar telefonlardan bekleniyor…':NET.seat>=0?'Oyun alındı. Diğer oylar bekleniyor…':'Oyuncular oy veriyor…')+'</span></div>'+
-    (host?'<div class="undo-row">'+L.map(function(i){return '<button type="button" class="ghost" data-act="voteLocal" data-i="'+i+'">'+esc(Pl[i].name)+' bu ekrandan oy versin</button>'}).join('')+'</div>':'')+'</div>';
+  if(curtain) box='<div class="ctrl" style="'+pv(me)+'"><p class="why">'+T.turn+' <b>'+esc(Pl[me].name)+'</b> oyuncusunda. Cihazı ona verin; diğerleri ekrana bakmasın.</p><button class="btn raise" data-act="voteOpen">Hazırım<small>'+T.ready+'</small></button></div>';
+  else if(pick) box='<div class="ctrl vote-bar" style="'+pv(me)+'"><p class="why"><b>'+esc(Pl[me].name)+'</b>: <span id="voteStep" aria-live="polite"></span></p><div class="passrow"><button class="btn pass" id="voteClr" data-act="voteClear">Temizle</button><button class="btn raise" id="voteGo" data-act="voteSend">'+T.go+'</button></div></div>';
+  else box='<div class="ctrl"><div class="thinking"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span>'+(host?T.wait:NET.seat>=0?T.sent:T.other)+'</span></div>'+
+    (host?'<div class="undo-row">'+L.map(function(i){return '<button type="button" class="ghost" data-act="voteLocal" data-i="'+i+'">'+esc(Pl[i].name)+' '+T.here+'</button>'}).join('')+'</div>':'')+'</div>';
   var grid=Pl.map(function(pl,i){
-    var can=pick&&i!==me, k, it='';
+    if(own&&pick&&i===me) return '';
+    if(own&&pick&&m==='kaptan') return '';
+    var can=pick&&!own&&i!==me, k, it='';
     for(k=0;k<S;k++){var s=pl.squad[k]; it+=s?'<span class="vit"><span class="art-box">'+thumbHTML(s.card.n)+'</span><span class="vit-t"><b>'+esc(s.card.n)+'</b><small>'+esc(s.card.t)+'</small></span></span>':'<span class="vit empty">Boş slot</span>'}
-    var h='<span class="vsq-h"><span class="vsq-n">'+avNm(pl)+esc(pl.name)+'</span>'+(can?'<span class="vrank" aria-hidden="true"></span>':pick?'<span class="chip neutral">Senin kadron</span>':'')+'</span>'+it;
-    return can?'<button type="button" class="vsq" data-act="voteTap" data-i="'+i+'" aria-pressed="false" style="'+pv(i)+'">'+h+'</button>':'<div class="vsq'+(pick?' own':'')+'" style="'+pv(i)+'">'+h+'</div>';
+    var h='<span class="vsq-h"><span class="vsq-n">'+avNm(pl)+esc(pl.name)+'</span>'+(can?'<span class="vrank" aria-hidden="true"></span>':pick&&!own?'<span class="chip neutral">Senin kadron</span>':'')+'</span>'+it;
+    return can?'<button type="button" class="vsq vtap" data-act="voteTap" data-i="'+i+'" aria-pressed="false" style="'+pv(i)+'">'+h+'</button>':'<div class="vsq'+(pick&&!own?' own':'')+'" style="'+pv(i)+'">'+h+'</div>';
   }).join('');
+  if(own&&pick) grid='<div class="vsq mine" style="'+pv(me)+'"><span class="vsq-h"><span class="vsq-n">'+avNm(Pl[me])+esc(Pl[me].name)+'</span><span class="chip neutral">Senin kadron</span></span><div class="vpick">'+
+    Pl[me].squad.map(function(s,k){return '<button type="button" class="vcard vtap" data-act="voteTap" data-i="'+k+'" aria-pressed="false"><span class="art-box">'+thumbHTML(s.card.n)+'</span><span class="vit-t"><b>'+esc(s.card.n)+'</b><small>'+esc(s.card.t)+'</small><small class="vp"></small></span><span class="vrank" aria-hidden="true"></span></button>'}).join('')+'</div></div>'+grid;
   app.innerHTML='<div class="wrap vote">'+
     '<header class="topbar"><div class="topbar-l"><span class="mini-brand">20 Dolar Kadro</span><span class="theme-chip">'+esc(state.themeName)+'</span><span id="netChip">'+netChipHTML()+'</span></div>'+
       '<div class="topbar-r">'+soundBtn()+(host?'<button class="ghost" id="quitBtn" data-act="quit">Menüye dön</button>':'<button class="ghost" data-act="netQuit">Odadan çık</button>')+'</div></header>'+
-    '<div class="end-head"><h1>'+modeLabel('oylama')+'</h1><p>Kendi kadron dışındakileri en iyiden en zayıfa sırala. Güçler oylamadan sonra açılır.</p><div class="vote-who" id="voteWho">'+voteChips()+'</div></div>'+
-    (pick?'':box)+'<div class="vgrid" style="--gc:'+(n===4?2:3)+'">'+grid+'</div>'+(pick?box:'')+'</div>';
+    '<div class="end-head"><h1>'+modeLabel(m)+'</h1><p>'+T.h+'</p><div class="vote-who" id="voteWho">'+voteChips()+'</div></div>'+
+    (pick?'':box)+'<div class="vgrid" style="--gc:'+(own&&pick?clamp(n-1,1,3):n===4?2:3)+'">'+grid+'</div>'+(pick?box:'')+'</div>';
   window.scrollTo(0,0);
   if(pick) voteMark();
   if(!first&&!SIM){var f=curtain?$('[data-act="voteOpen"]'):null; if(f) try{f.focus()}catch(e){}}
@@ -11122,7 +11355,7 @@ function renderVote(){
 function teamResult(sc){
   var T=[0,1].map(function(t){
     var o={t:t,m:teamMembers(t),total:0,power:0,best:0};
-    o.m.forEach(function(i){o.total+=sc[i].total; o.power+=sc[i].power; o.best=Math.max(o.best,sc[i].best)});
+    o.best=-Infinity; o.m.forEach(function(i){o.total+=sc[i].total; o.power+=sc[i].t1; o.best=Math.max(o.best,sc[i].t2)});
     return o;
   });
   var dd=T[0].total-T[1].total||T[0].power-T[1].power||T[0].best-T[1].best;
@@ -11130,25 +11363,26 @@ function teamResult(sc){
 }
 /* Sıralama: puan, eşitse toplam güç, o da eşitse en güçlü tek kart. Hepsi eşitse aynı sıra. */
 function rankOf(sc){
-  function cmp(a,b){return sc[b].total-sc[a].total||sc[b].power-sc[a].power||sc[b].best-sc[a].best}
+  function cmp(a,b){return sc[b].total-sc[a].total||sc[b].t1-sc[a].t1||sc[b].t2-sc[a].t2}
   var order=sc.map(function(_,i){return i}).sort(function(a,b){return cmp(a,b)||a-b}), place=[], i;
   for(i=0;i<order.length;i++) place[order[i]]=i>0&&cmp(order[i-1],order[i])===0?place[order[i-1]]:i+1;
   var a=order[0], b=order[1], w=cmp(a,b)===0?-1:a;
-  var by=w<0||sc[a].total!==sc[b].total?'':sc[a].power!==sc[b].power?'power':'best';
+  var by=w<0||sc[a].total!==sc[b].total?'':sc[a].t1!==sc[b].t1?'power':'best';
   return {order:order,place:place,w:w,by:by};
 }
 /* Kart satırı: solda güç ya da yıldız, sağında moda göre kartın getirdiği puan. */
 function paintPw(i,k){
   var el=$('#pw'+i+'_'+k), s=state.players[i].squad[k]; if(!el||!s||el.classList.contains('on')) return;
-  el.textContent=starMode()?'★'+effS(s.card):s.card.p; el.classList.add('on');
+  el.textContent=starMode()?starTxt(effS(s.card)):s.card.p; el.classList.add('on');
   if(starMode()) paintPts(i,k,null);
 }
 function paintPts(i,k,sc){
   var el=$('#pp'+i+'_'+k), m=gm(), v=sc?sc[i].pts[k]:0; if(!el||!el.hidden) return;
-  if(starMode()) el.textContent='güç '+state.players[i].squad[k].card.p;
-  else if(m==='duello'||m==='podyum'){var md=sc&&sc[i].med[k]||''; el.textContent=(md?md+' ':'')+(v?'+'+v:'0'); if(v&&(md||m==='duello')) el.classList.add('got')}
+  if(starMode()){var up=isUp(i,k); el.textContent=(up?'▲ ':'')+'güç '+state.players[i].squad[k].card.p; if(up) el.classList.add('got')}
+  else if(m==='duello'||m==='taktik'||m==='podyum'){var md=sc&&sc[i].med[k]||''; el.textContent=(md?md+' ':'')+(v?'+'+v:'0'); if(v&&(md||m!=='podyum')) el.classList.add('got')}
   else return;
   el.hidden=false;
+  if(starMode()) return;
   if(m==='podyum'?sc[i].med[k]:v&&v===Math.max.apply(null,sc.map(function(o){return o.pts[k]||0}))) $('#ei'+i+'_'+k).classList.add('took');
 }
 function paintVote(q,sc){
@@ -11156,7 +11390,7 @@ function paintVote(q,sc){
     var el=$('#vt'+i+'_'+q); if(el&&o.votes[q]){el.innerHTML='<b>'+o.votes[q]+'.</b> sıra · +'+(sc.length-1-(o.votes[q]-1)); el.parentNode.classList.add('on')}
   });
 }
-function paintExtra(i,sc){sc[i].extra.forEach(function(e,j){var el=$('#xt'+i+'_'+j); if(el) el.textContent='+'+e.v})}
+function paintExtra(i,sc){sc[i].extra.forEach(function(e,j){var el=$('#xt'+i+'_'+j); if(!el) return; el.textContent=e.t||'+'+e.v; if(e.v<0) el.parentNode.classList.add('burn')})}
 function renderEnd(){
   if(app.dataset.screen!=='end') window.scrollTo(0,0);
   app.dataset.screen='end'; clearTimers(); closePeek(true);
@@ -11164,17 +11398,17 @@ function renderEnd(){
   var cols=Pl.map(function(pl,i){
     var items='';
     for(k=0;k<S;k++){
-      var s=pl.squad[k], no=m==='duello'?'<b class="row-no">'+(k+1)+'.</b> ':'';
+      var s=pl.squad[k], no=orderMode()||m==='taktik'?'<b class="row-no">'+(k+1)+'.</b> ':'';
       if(s){
         var tv=star?effS(s.card)*10:s.card.p, tier=tv>=(star?90:85)?' hi':(tv<(star?40:60)?' lo':'');
-        items+='<li class="eitem" id="ei'+i+'_'+k+'" style="--pw:'+(+s.card.p||0)+'"><span class="art-box">'+thumbHTML(s.card.n)+'</span><span class="e-txt"><span class="e-name">'+no+esc(s.card.n)+'</span><span class="e-trait">'+esc(s.card.t)+'</span><span class="e-sub">'+(evOf(s.card)?esc(EVENTS[s.card.ev].label)+(s.card.ev==='gold'?' ('+goldTxt()+')':'')+' · ':'')+(s.card.c?esc(s.card.c)+' · ':'')+(s.price?s.price+'$ ödendi':'ücretsiz')+'</span></span><span class="pwc"><span class="pw'+tier+'" id="pw'+i+'_'+k+'">?</span><span class="pp" id="pp'+i+'_'+k+'" hidden></span></span></li>';
+        items+='<li class="eitem'+(sc[i].cap===k?' cap':'')+'" id="ei'+i+'_'+k+'" style="--pw:'+(+s.card.p||0)+'"><span class="art-box">'+thumbHTML(s.card.n)+'</span><span class="e-txt"><span class="e-name">'+no+esc(s.card.n)+(sc[i].cap===k?'<span class="cap-b">Kaptan</span>':'')+'</span><span class="e-trait">'+esc(s.card.t)+'</span><span class="e-sub">'+(evOf(s.card)?esc(EVENTS[s.card.ev].label)+(s.card.ev==='gold'?' ('+goldTxt()+')':'')+' · ':'')+(s.card.c?esc(s.card.c)+' · ':'')+(s.price?s.price+'$ ödendi':'ücretsiz')+'</span></span><span class="pwc"><span class="pw'+tier+'" id="pw'+i+'_'+k+'">?</span><span class="pp" id="pp'+i+'_'+k+'" hidden></span></span></li>';
       }else{
         items+='<li class="eitem empty"><span>'+no+'Boş slot</span><span class="pw on" style="color:var(--muted)">0</span></li>';
       }
     }
     var votes=m!=='oylama'?'':Pl.map(function(o,q){return q===i?'':'<div class="vt"><dt>Oy: '+avNm(o)+esc(o.name)+'</dt><dd id="vt'+i+'_'+q+'">?</dd></div>'}).join('');
     return '<section class="ecol" id="ecol'+i+'" data-p="'+i+'" style="'+pv(i)+'"><h2><span class="place" id="place'+i+'"></span>'+avNm(pl)+esc(pl.name)+'</h2><div class="ttl" id="ttl'+i+'" hidden></div><ul class="elist">'+items+'</ul>'+
-      '<dl class="calc">'+votes+(star?'<div><dt>'+baseLabel()+'</dt><dd id="bsum'+i+'">?</dd></div>':'')+
+      '<dl class="calc">'+votes+(star&&m!=='ters'?'<div><dt>'+baseLabel()+'</dt><dd id="bsum'+i+'">?</dd></div>':'')+
       sc[i].extra.map(function(e,j){return '<div><dt>'+esc(e.k)+'</dt><dd id="xt'+i+'_'+j+'">?</dd></div>'}).join('')+
       '<div><dt>Güç toplamı</dt><dd id="psum'+i+'">?</dd></div>'+
       (pl.budget?'<div><dt>Harcanmayan para</dt><dd>'+pl.budget+'$ · puan getirmez</dd></div>':'')+(pl.fees?'<div><dt>Ödenen geçiş ücreti</dt><dd>'+pl.fees+'$</dd></div>':'')+
@@ -11205,13 +11439,14 @@ function renderEnd(){
       if(!pl.squad[k]) return;
       steps.push([step,function(){
         paintPw(i,k); pow[i]+=pl.squad[k].card.p; $('#psum'+i).textContent=pow[i]; sfx('flip');
-        if(star){add(i,sc[i].pts[k]); $('#bsum'+i).textContent=run[i]}
+        if(star){add(i,sc[i].pts[k]); var bq=$('#bsum'+i); if(bq) bq.textContent=run[i]}
       }]);
     });
-    if(m==='duello') steps.push([360,function(){Pl.forEach(function(pl,i){if(pl.squad[k]){paintPts(i,k,sc); add(i,sc[i].pts[k])}}); sfx('bid')}]);
+    if(m==='duello'||m==='taktik') steps.push([360,function(){Pl.forEach(function(pl,i){if(pl.squad[k]){paintPts(i,k,sc); add(i,sc[i].pts[k])}}); sfx('bid')}]);
   }
-  for(k=0;k<S;k++) rows(k);
-  if(sc.some(function(o){return o.extra.length})) steps.push([700,function(){Pl.forEach(function(_,i){paintExtra(i,sc); sc[i].extra.forEach(function(e){add(i,e.v)})}); sfx('bid')}]);
+  /* Taktik'te en değerli sıra en sona kalır. */
+  for(k=0;k<S;k++) rows(m==='taktik'?S-1-k:k);
+  if(sc.some(function(o){return o.extra.length})) steps.push([700,function(){Pl.forEach(function(_,i){paintExtra(i,sc); sc[i].extra.forEach(function(e){add(i,e.v)})}); sfx(sc.some(function(o){return o.burn})?'drum':'bid')}]);
   if(m==='podyum'){
     /* En zayıftan yukarı: madalyasızlar hızlı (çoksa birkaçı birden), ilk üç tek tek. */
     var low=[], med=[], gr; sc.forEach(function(o,i){o.pts.forEach(function(v,j){(o.med[j]?med:low).push([v,i,j])})});
@@ -11228,9 +11463,10 @@ function renderEnd(){
   var at=500-step; steps.forEach(function(x){at+=x[0]; later(x[1],at)});
   later(function(){finalizeEnd(sc)},at+700);
 }
+function seriesN(S){return S.n!=null?S.n:S.wins.reduce(function(a,b){return a+b},0)+S.draws}
 function seriesLine(){
   var S=state.series, Pl=state.players; if(!S||!Array.isArray(S.wins)) return '';
-  var n=S.wins.reduce(function(a,b){return a+b},0)+S.draws; if(!n) return '';
+  var n=seriesN(S); if(!n) return '';
   var body=Pl.length===2
     ?'<b style="color:var(--p1)">'+esc(Pl[0].name)+' '+S.wins[0]+'</b><span>–</span><b style="color:var(--p2)">'+S.wins[1]+' '+esc(Pl[1].name)+'</b>'
     :Pl.map(function(pl,i){return '<b style="color:var(--p'+(i%MAX_P+1)+')">'+esc(pl.name)+' '+(S.wins[i]||0)+'</b>'}).join('<span>·</span>');
@@ -11254,15 +11490,15 @@ function summaryHTML(){
   function best(arr,f){var b=null;arr.forEach(function(x){if(b===null||f(x)>f(b)) b=x});return b}
   function who(i){return '<span class="who" style="'+pv(i)+'">'+esc(Pl[i].name)+'</span>'}
   var tiles='';
-  var deal=best(sold,function(e){return e.p-e.price*priceVal()});
+  var deal=best(sold,function(e){return worth(e.p)-e.price*priceVal()});
   if(deal) tiles+=hlItem('En kârlı alım',deal.n,who(deal.w)+' · güç '+deal.p+' · '+(deal.price?deal.price+'$':'ücretsiz'));
   var pricey=best(sold.filter(function(e){return e.price>0}),function(e){return e.price*1000+e.p});
   if(pricey&&pricey!==deal) tiles+=hlItem('En pahalı alım',pricey.n,who(pricey.w)+' · '+pricey.price+'$ · güç '+pricey.p);
-  var star=best(lost,function(e){return e.p});
-  if(star) tiles+=hlItem('Kaçan yıldız',star.n,'güç '+star.p+' · '+star.src);
+  var star=best(lost,function(e){return worth(e.p)});
+  if(star) tiles+=hlItem(gm()==='ters'?'Kaçan fırsat':'Kaçan yıldız',star.n,'güç '+star.p+' · '+star.src);
   var per=Pl.map(function(pl,i){
     var spent=pl.squad.reduce(function(a,s){return a+s.price},0)+(pl.fees||0), top=null;
-    pl.squad.forEach(function(s){if(!top||s.card.p>top.card.p) top=s});
+    pl.squad.forEach(function(s){if(!top||worth(s.card.p)>worth(top.card.p)) top=s});
     var jk=pl.cpu||!jokersOn()?'—':(pl.used&&pl.used.length?pl.used.map(function(u){return JK[u]?JK[u].n:u}).join(', '):'kullanmadı');
     return '<tr><td>'+who(i)+'</td><td class="num">'+spent+'$</td><td>'+(top?esc(top.card.n)+' <span class="dim">('+top.card.p+')</span>':'—')+'</td><td>'+jk+'</td></tr>';
   }).join('');
@@ -11318,14 +11554,14 @@ function finalizeEnd(sc){
       draw=true; text='Takımlar berabere!'; style='--c:var(--money);--c-soft:var(--gold-soft)'; winners=allSeats();
     }else{
       winners=TM.T[TM.w].m; text=teamName(TM.w)+' kazandı!'; style=pv(winners[0]);
-      sub+=TM.by?' · puanlar eşit, '+(TM.by==='power'?'toplam güç':'en güçlü kart')+' belirledi':' · fark '+Math.abs(TM.T[0].total-TM.T[1].total)+' puan';
+      sub+=TM.by?' · puanlar eşit, '+tieTxt(TM.by)+' belirledi':' · fark '+Math.abs(TM.T[0].total-TM.T[1].total)+' puan';
     }
   }else if(w<0){
     draw=true; winners=R.order.filter(function(i){return R.place[i]===1});
     text=n===2||winners.length===n?'Berabere!':nameList(winners)+' berabere!'; style='--c:var(--money);--c-soft:var(--gold-soft)';
   }else{
     winners=[w]; text=Pl[w].name+' kazandı!'; style=pv(w);
-    if(R.by) sub+=' · puanlar eşit, '+(R.by==='power'?'toplam güç':'en güçlü kart')+' belirledi';
+    if(R.by) sub+=' · puanlar eşit, '+tieTxt(R.by)+' belirledi';
     else sub+=' · fark '+(sc[w].total-sc[R.order[1]].total)+' puan';
   }
   winners.forEach(function(i){$('#ecol'+i).classList.add('win')});
@@ -11333,6 +11569,7 @@ function finalizeEnd(sc){
   Pl.forEach(function(_,i){var te=$('#ttl'+i); if(te&&TT[i]){te.innerHTML='<b>'+esc(TT[i].t)+'</b><span>'+esc(TT[i].s)+'</span>'; te.hidden=false}});
   if(!state.counted&&!netClient()){
     if(state.series&&Array.isArray(state.series.wins)){
+      state.series.n=seriesN(state.series)+1;
       if(draw) state.series.draws++;
       else winners.forEach(function(i){state.series.wins[i]=(state.series.wins[i]||0)+1});
     }
@@ -11348,7 +11585,7 @@ function finalizeEnd(sc){
   $('#verdictBox').innerHTML='<div class="verdict" style="'+style+'"><b>'+esc(text)+'</b><span>'+esc(sub)+'</span></div>';
   $('#seriesBox').innerHTML=champHTML()+seriesLine();
   var CH=champName(); $('#againBtn').textContent=CH?'Yeni turnuva':'Rövanş';
-  $('#endSub').textContent=MODES[gm()].end;
+  $('#endSub').textContent=modeTxt(gm(),'end');
   var sm=$('#summary'); sm.innerHTML=summaryHTML(); sm.hidden=false;
   $('#revealBtn').hidden=true; $('#againBtn').hidden=netClient(); $('#menuBtn').hidden=netClient(); $('#copyBtn').hidden=false; $('#imgBtn').hidden=false;
   if(netClient()) $('#endSub').textContent+=' Kurucu yeni oyunu başlatınca burada açılır.';
@@ -11369,13 +11606,13 @@ function resultText(){
   R.order.forEach(function(i){
     var pl=Pl[i];
     lines.push((TM?(teamOf(i)?'B':'A')+' · ':R.place[i]+'. ')+pl.name+(pl.cpu?' (bilgisayar, '+(DIFF[pl.diff]||DIFF.normal).label+')':'')+': '+sc[i].total+' puan ('+scNote(sc[i])+')');
-    lines.push('   '+(pl.squad.length?pl.squad.map(function(s){return s.card.n+' '+(starMode()?'★'+effS(s.card)+' ':'')+s.card.p+' ('+(s.price?s.price+'$':'ücretsiz')+')'}).join(', '):'kadro boş'));
+    lines.push('   '+(pl.squad.length?pl.squad.map(function(s){return s.card.n+' '+(starMode()?starTxt(effS(s.card))+' ':'')+s.card.p+' ('+(s.price?s.price+'$':'ücretsiz')+')'}).join(', '):'kadro boş'));
     if(TT[i]) lines.push('   Unvan: '+TT[i].t+' ('+TT[i].s+')');
   });
   if(TM){
     lines.push(TM.T.map(function(o){return teamName(o.t)+' '+o.total}).join(' · '));
-    lines.push(TM.w<0?'Sonuç: takımlar berabere.':'Kazanan: '+teamName(TM.w)+(TM.by?' (puanlar eşit, '+(TM.by==='power'?'toplam güç':'en güçlü kart')+' belirledi)':'')+'.');
-  }else lines.push(R.w<0?'Sonuç: berabere.':'Kazanan: '+Pl[R.w].name+(R.by?' (puanlar eşit, '+(R.by==='power'?'toplam güç':'en güçlü kart')+' belirledi)':'')+'.');
+    lines.push(TM.w<0?'Sonuç: takımlar berabere.':'Kazanan: '+teamName(TM.w)+(TM.by?' (puanlar eşit, '+tieTxt(TM.by)+' belirledi)':'')+'.');
+  }else lines.push(R.w<0?'Sonuç: berabere.':'Kazanan: '+Pl[R.w].name+(R.by?' (puanlar eşit, '+tieTxt(R.by)+' belirledi)':'')+'.');
   if(champName()) lines.push('Turnuva şampiyonu: '+champName()+' (ilk '+goalOf()+' galibiyet).');
   return lines.join('\n');
 }
@@ -11441,8 +11678,8 @@ function netSetAv(seat,i){
 /* Maç sonunda her oyuncuya, maçtaki davranışına göre tek bir unvan. Yalnızca state'ten hesaplanır;
    ana ekran ve telefonlar aynı sonucu bulur. */
 function titlesOf(){
-  var Pl=state.players, L=state.log||[], out=Pl.map(function(){return null}), i;
-  var sold=L.filter(function(e){return e.kind==='sold'&&e.w!=null&&Pl[e.w]}).map(function(e){return {e:e,v:e.p-e.price*priceVal()}});
+  var Pl=state.players, L=state.log||[], out=Pl.map(function(){return null}), sc=scoreAll(), i;
+  var sold=L.filter(function(e){return e.kind==='sold'&&e.w!=null&&Pl[e.w]}).map(function(e){return {e:e,v:worth(e.p)-e.price*priceVal()}}), tk=gm()==='ters';
   function give(k,t,s){if(k>=0&&out[k]==null){out[k]={t:t,s:s}; return true} return false}
   function uniq(vals,min){
     var b=-1,bv=-Infinity,tie=false;
@@ -11453,8 +11690,8 @@ function titlesOf(){
   var spent=Pl.map(function(pl){return pl.squad.reduce(function(a,s){return a+s.price},0)+(pl.fees||0)});
   var free=Pl.map(function(pl){return pl.squad.filter(function(s){return !s.price}).length});
   L.some(function(e){return e.from!=null&&Pl[e.w]&&Pl[e.from]&&give(e.w,'Kart Hırsızı',e.n+' kartını '+Pl[e.from].name+' oyuncusundan çaldı')});
-  var star=null; sold.forEach(function(d){if(!star||d.e.p>star.e.p) star=d});
-  if(star) give(star.e.w,'Yıldız Avcısı','maçın en güçlü kartı: '+star.e.n+' ('+star.e.p+')');
+  var star=null; sold.forEach(function(d){if(!star||worth(d.e.p)>worth(star.e.p)) star=d});
+  if(star) give(star.e.w,tk?'Dip Avcısı':'Yıldız Avcısı',(tk?'maçın en zayıf kartı: ':'maçın en güçlü kartı: ')+star.e.n+' ('+star.e.p+')');
   sold.slice().sort(function(a,b){return b.v-a.v}).slice(0,3).some(function(d){
     return give(d.e.w,'Kelepirci',d.e.n+': güç '+d.e.p+', '+(d.e.price?d.e.price+'$':'bedava'));
   });
@@ -11465,6 +11702,7 @@ function titlesOf(){
   i=uniq(Pl.map(function(p){return p.budget}),3*moneyUnit()); if(i>=0) give(i,'Cimri',Pl[i].budget+'$ cebinde kaldı');
   i=uniq(Pl.map(function(p){return p.bids||0}),4); if(i>=0) give(i,'Artırma Canavarı',Pl[i].bids+' kez teklif verdi');
   i=uniq(free,2); if(i>=0) give(i,'Beleşçi',free[i]+' kartı bedavaya aldı');
+  Pl.forEach(function(p,k){if(sc[k].burn) give(k,'Hedefi Şaşıran',sc[k].base+' yıldızla '+target()+' hedefini aştı')});
   i=most(Pl.map(function(p){return p.fees||0})); if(i>=0) give(i,'Geçiş Ücreti Kralı',Pl[i].fees+'$ geçiş ücreti ödedi');
   i=uniq(Pl.map(function(p){return p.used?p.used.length:0}),2); if(i>=0) give(i,'Joker Ustası',Pl[i].used.length+' joker kullandı');
   i=uniq(Pl.map(function(p){return -(p.bids||0)}),-2); if(i>=0) give(i,'Sessiz Derinden',(Pl[i].bids||0)+' teklifle idare etti');
@@ -11474,9 +11712,9 @@ function titlesOf(){
     var top=null, low=null;
     pl.squad.forEach(function(s){if(!top||s.card.p>top.card.p) top=s; if(!low||s.card.p<low.card.p) low=s});
     if(!top) give(k,'Seyirci','kadro kuramadı');
-    else if(top.card.p>=90) give(k,'Yıldız Sahibi','kadrosunda '+top.card.n+' ('+top.card.p+') var');
+    else if(!tk&&top.card.p>=90) give(k,'Yıldız Sahibi','kadrosunda '+top.card.n+' ('+top.card.p+') var');
     else if(pl.budget===0) give(k,'Son Kuruşuna Kadar','cebinde tek dolar bırakmadı');
-    else if(low.card.p<55) give(k,'Şansına Küsen',low.card.n+' yalnızca '+low.card.p+' çıktı');
+    else if(!tk&&low.card.p<55) give(k,'Şansına Küsen',low.card.n+' yalnızca '+low.card.p+' çıktı');
     else if(spent[k]<=Math.max(2,pl.squad.length)*moneyUnit()) give(k,'Ucuzcu','kadroyu '+spent[k]+'$’a kurdu');
     else give(k,'Dengeli Kadro','göze batmadan oynadı');
   });
@@ -11511,7 +11749,7 @@ function resultCanvas(){
   }else if(R.w<0){draw=true; vt='Berabere!'}
   else{
     vt=Pl[R.w].name+' kazandı!'; wcol=RES_COL[R.w%RES_COL.length];
-    vs=R.by?'puanlar eşit, '+(R.by==='power'?'toplam güç':'en güçlü kart')+' belirledi':n>1?(sc[R.w].total-sc[R.order[1]].total)+' puan farkla':'';
+    vs=R.by?'puanlar eşit, '+tieTxt(R.by)+' belirledi':n>1?(sc[R.w].total-sc[R.order[1]].total)+' puan farkla':'';
   }
   if(champName()) vs='🏆 Turnuva şampiyonu: '+champName();
   box(pad,236,W-pad*2,168,28); x.fillStyle=wcol; x.globalAlpha=.16; x.fill(); x.globalAlpha=1; x.strokeStyle=wcol; x.lineWidth=3; x.stroke();
@@ -11738,6 +11976,10 @@ app.addEventListener('click',function(e){
     case 'peek': usePeek(bp); break;
     case 'buy': dutchBuy(bp); break;
     case 'steal': doSteal(bp); break;
+    case 'stand':
+      var sp1=+b.dataset.sp; if(!canStand(sp1)||!standTap(sp1)) break;
+      if(/^(bidding|offer)$/.test(state.cur.phase)) humanAct('Dur',function(){return doStand(sp1)}); else doStand(sp1);
+      break;
     case 'lock': if(du) doLock(bp,+b.dataset.t); else humanAct('Kilit',function(){return doLock(bp,+b.dataset.t)}); break;
     case 'lockOpen':
       var lk0=state.cur.card.id+':'+b.dataset.lp; lockOpen=lockOpen===lk0?'':lk0; renderCtrl();
@@ -11780,16 +12022,14 @@ app.addEventListener('click',function(e){
     case 'voteOpen': voteOpen=true; renderVote(); break;
     case 'voteLocal': NET.voteLocal=+b.dataset.i; renderVote(); break;
     case 'voteTap':
-      var vt=+b.dataset.i, vx=voteSel.indexOf(vt); if(state.screen!=='vote'||voteSeat()<0||vt===voteSeat()) break;
-      if(vx>=0) voteSel.splice(vx,1); else voteSel.push(vt);
-      voteMark(); break;
+      voteTap(+b.dataset.i); break;
     case 'voteClear': voteSel=[]; voteMark(); break;
     case 'voteSend':
-      if(state.screen!=='vote'||voteSeat()<0||voteSel.length!==N()-1) break;
+      if(state.screen!=='vote'||voteSeat()<0||voteSel.length!==voteNeed(voteSeat())) break;
       if(netClient()){
         netSend({t:'act',cid:NET.cid,seat:NET.seat,a:'vote',v:voteSel.slice(),k:'vote:'+(NET.g|0)});
         b.disabled=true; b.textContent='Gönderiliyor…';
-        setTimeout(function(){var g=$('#voteGo'); if(g){g.textContent='Oyumu ver'; voteMark()}},3000);
+        setTimeout(function(){var g=$('#voteGo'); if(g){g.textContent=PICK[gm()].go; voteMark()}},3000);
       }else doVote(voteSeat(),voteSel);
       break;
     case 'look':
@@ -11819,7 +12059,7 @@ app.addEventListener('click',function(e){
       clearTimers(); state.screen='setup'; state.cur=null; state.revealed=false; render();
       break;
     case 'resetSeries':
-      if(state.series){state.series.wins=state.series.wins.map(function(){return 0});state.series.draws=0;delete state.series.champ}
+      if(state.series){state.series.wins=state.series.wins.map(function(){return 0});state.series.draws=0;state.series.n=0;delete state.series.champ}
       var sb=$('#seriesBox'); if(sb) sb.innerHTML=seriesLine();
       var ag2=$('#againBtn'); if(ag2) ag2.textContent='Rövanş';
       save();
@@ -11940,7 +12180,7 @@ function normalize(){
   var Pl=state.players;
   if(state.screen!=='setup'&&!(Array.isArray(Pl)&&Pl.length>=2&&Pl.length<=MAX_P)) state.screen='setup';
   if(state.screen==='game'&&!state.cur) state.screen='setup';
-  if(state.screen==='vote'&&!(state.vote&&state.vote.v)) state.screen='setup';
+  if(state.screen==='vote'&&!(state.vote&&state.vote.v&&state.settings&&PICK[state.settings.score])) state.screen='setup';
   /* Modlardan önceki sürümde biten maç başka kurala göre puanlanmıştı; sonucu "Son maçlar"da duruyor. */
   if(state.screen==='end'&&!(state.settings&&MODES[state.settings.score])) state.screen='setup';
   if(state.screen==='end'&&state.counted&&state.settings.score==='podyum'&&state.podv!==2) state.screen='setup';
