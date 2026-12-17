@@ -878,6 +878,47 @@ button.vsq:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
 .board.many .slot-name{font-size:.8rem}
 .board.many .slot-pw{display:none}
 @media (max-width:560px){.board.many .slots{grid-template-columns:minmax(0,1fr)}}
+/* ---- yeni jokerler, düşen fiyat, paket satış (17 Aralık 2026) ---- */
+.gmode-c .jk{grid-row:1 / span 2;justify-self:center;width:28px;height:28px;font-size:.85rem;font-style:normal}
+.dutch{display:grid;gap:8px;grid-template-columns:repeat(var(--dn,1),minmax(0,1fr))}
+.dcell{display:flex;flex-direction:column;gap:6px;min-width:0}
+.btn.dbuy{min-height:74px;width:100%;font-size:1.15rem;background:var(--c);color:var(--on-c);user-select:none;-webkit-user-select:none}
+.btn.dbuy .dpr{font:800 1.7rem/1.1 var(--font-display);font-variant-numeric:tabular-nums}
+.btn.dbuy small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.djk{display:flex;gap:6px}
+.djk .ghost{flex:1 1 0;min-height:36px;padding:4px;font-weight:800;color:var(--fg);border-color:var(--gold);background:var(--gold-soft)}
+.dfall{height:6px;border-radius:99px;background:var(--surface-2);overflow:hidden;width:100%;min-width:120px}
+.dfall i{display:block;height:100%;background:var(--gold);border-radius:99px;transition:width .8s linear}
+.bid-num.fall{animation:dfall .3s var(--e-out)}
+@keyframes dfall{from{transform:translateY(-12px);opacity:.35}}
+.lockpick{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.lockpick span{font-size:.84rem;color:var(--muted);flex:1 1 100%}
+.lockpick .ghost{flex:1 1 110px;min-height:42px;color:var(--fg);border-color:var(--c);background:var(--c-soft);font-weight:700;overflow-wrap:anywhere}
+.steal-row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;width:100%;margin-top:8px}
+.btn.steal{flex:1 1 130px;max-width:260px;background:var(--c);border-color:var(--c);color:var(--on-c)}
+.stbar{height:5px;width:100%;border-radius:99px;background:var(--surface-2);overflow:hidden;margin-top:4px}
+.stbar i{display:block;height:100%;background:var(--gold);transform-origin:left;animation:stbar 4.6s linear forwards}
+.paused .stbar i{animation-play-state:paused}
+@keyframes stbar{to{transform:scaleX(0)}}
+.pack{display:grid;grid-template-columns:52px minmax(0,1fr);gap:10px;align-items:center;padding:8px;border-radius:12px;border:1.5px dashed var(--gold);background:var(--gold-soft)}
+.pack .art-box{width:52px;height:52px;border-radius:10px}
+.pack b{display:block;font:800 .95rem/1.25 var(--font-display);overflow-wrap:anywhere}
+.pack small{font-size:.8rem;color:var(--muted)}
+.swl{display:grid;gap:6px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.swl .ghost{display:flex;gap:8px;align-items:center;text-align:left;min-height:46px;padding:5px 8px;color:var(--fg);min-width:0}
+.swl .ghost .art-box{width:34px;height:34px;border-radius:8px}
+.swl .ghost span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;font-size:.86rem}
+.swl .ghost.on{border-color:var(--c);box-shadow:0 0 0 2px var(--c);background:var(--c-soft)}
+.jk-btn .kbd{top:3px;right:3px;font-size:.55rem;padding:1px 3px}
+.seg label{display:grid}
+.card.note{grid-template-columns:minmax(0,1fr) !important}
+/* Telefonda düğme kaydırmadan görünsün: düşen fiyatta kartın uzun notları gizlenir. */
+@media (max-width:560px){
+  .dutch.many{--dn:2 !important}
+  .board.falling .card-info,.board.falling .ev-note,.board.falling .card-credit{display:none}
+  .board.falling .btn.dbuy{min-height:66px}
+}
+@media (prefers-reduced-motion:reduce){.bid-num.fall{animation:none}}
 </style>
 
 <div id="app"></div>
@@ -7639,6 +7680,7 @@ var CPU_NAME='Bilgisayar', BASE_PTS=6, SKIP_FEE=1, PER_SLOT=4, MAX_P=6, HIST_MAX
 var BUDGETS=[5,10,15,20,25,30,35,40,45,50,60,70,80,90,100,125,150,175,200];
 var GOLD_PTS=8, CASH_BACK=2, SEAL_MS=3600, EVENT_RATE=.28;
 /* Sürpriz kartlar: bazı kartlar küçük bir olayla gelir. */
+var AUCTIONS=['open','sealed','dutch'];
 var EVENTS={
   open:{label:'Açık Kart',note:'Bu kartın gücü herkese açık.'},
   blind:{label:'Kör Kart',note:'Adı ve resmi satılınca açılır; yalnızca kategorisi görünür.'},
@@ -7663,11 +7705,11 @@ var TEST=window.__20DK_TEST__||{}, SPEED=TEST.speed>0?TEST.speed:1, GUARD_MS=TES
 var app=document.getElementById('app');
 var SIM=false, simQ=[], sealVal=0, sealKey='', sealOpenKey='';
 var timers=[], paused=0, quitTimer=null, quitArmed=false, gid=0, booted=false, cpuPending=false;
-var guardUntil=0, guardTimer=null, shownActor=-1, turnT=null, turnTick=null, turnOverride=null, peekOpen=null;
+var guardUntil=0, guardTimer=null, shownActor=-1, freeKey='', turnT=null, turnTick=null, turnOverride=null, peekOpen=null;
 
 function seatDefaults(){var a=[];for(var i=0;i<MAX_P;i++) a.push({name:'',cpu:false,diff:'normal',pers:'',av:''});return a}
 function freshState(){
-  return {screen:'setup',setup:{n:2,seats:seatDefaults(),theme:'t1',customName:'',customText:'',slots:0,budget:0,timer:null,jokers:true,auction:'open',events:false,teams:false,goal:0,voice:false,score:'duello'},
+  return {screen:'setup',setup:{n:2,seats:seatDefaults(),theme:'t1',customName:'',customText:'',slots:0,budget:0,timer:null,jokers:true,jk:{peek:true,veto:true,steal:false,lock:false,swap:false},auction:'open',events:false,packs:false,teams:false,goal:0,voice:false,score:'duello'},
     settings:null,players:[],themeName:'',themeKey:'',infoLabel:'',pool:[],idx:0,cur:null,lastFilled:null,starter:0,revealed:false,
     log:[],series:null,counted:false,celebrated:false,undo:null};
 }
@@ -7707,11 +7749,12 @@ function actor(){
   var c=state.cur; if(state.screen!=='game'||!c) return -1;
   if(c.phase==='bidding') return c.turn==null?-1:c.turn;
   if(c.phase==='offer') return c.offerTo==null?-1:c.offerTo;
-  if(c.phase==='sealed') return c.turn==null?-1:c.turn;
+  if(c.phase==='sealed'||c.phase==='swap') return c.turn==null?-1:c.turn;
   return -1;
 }
 /* Bilgisayarın tahmini: card.e her bilgisayar koltuğu için ayrı tahmin tutar. */
 function estOf(card,p){
+  if(card&&card.hid) return card.be!=null?card.be:60;
   if(card&&card.ev==='open') return card.p;
   if(card&&card.ev==='blind'&&card.be!=null) return card.be;
   var e=card&&card.e;if(e&&typeof e==='object'&&e[p]!=null) return e[p];return card.p;
@@ -7727,8 +7770,8 @@ function buzz(p){if(SIM) return;try{if(navigator.vibrate) navigator.vibrate(p)}c
 function setupScore(){var k=MODES[state.setup.score]?state.setup.score:'duello'; return k==='oylama'&&setupN()<3?'duello':k}
 function setupTeams(){var n=setupN(); return !!state.setup.teams&&(n===4||n===6)&&setupScore()!=='oylama'}
 function jokersOn(){return !!(state.settings&&state.settings.jokers)}
-function canPeek(i){var pl=P(i);return jokersOn()&&isHuman(i)&&!!(pl.jokers&&pl.jokers.peek)}
-function canVeto(i){var pl=P(i),c=state.cur;return jokersOn()&&isHuman(i)&&!!(pl.jokers&&pl.jokers.veto)&&!!c&&c.leader!==i}
+function canPeek(i){return hasJk(i,'peek')}
+function canVeto(i){var c=state.cur;return hasJk(i,'veto')&&!!c&&c.leader!==i}
 
 /* Zamanlayıcılar duraklatılabilir: resim penceresi ya da Dürbün perdesi açıkken oyun bekler.
    left: oyun içi kalan süre (ms); gerçek bekleme left/SPEED. */
@@ -9004,6 +9047,8 @@ function netSnap(){
   st.pool=state.pool.length;
   return JSON.stringify(st,function(key,v){
     if(key==='cpuMax') return {};
+    if(key==='card2'&&v&&state.cur&&state.cur.phase!=='result') return {id:v.id,c:v.c,hid:1};
+    if(key==='picks'&&v&&state.cur&&state.cur.phase==='swap'){var pk={},z;for(z in v) pk[z]=0;return pk}
     if(mask&&this&&typeof this.n==='string'){
       if(key==='p'||key==='st') return this.ev==='open'?v:0;
       if(key==='e') return undefined;
@@ -9056,12 +9101,18 @@ function netDoAct(seat,a,v,k){
   if(a==='vote'){if(k==='vote:'+(NET.game|0)) doVote(seat,v); netPush(); return}
   if(state.screen!=='game'||!cur||paused>0){netPush(); return}
   if(a==='seal'){if(k===cur.card.id+':seal') netSealFor(seat,v); netPush(); return}
+  if(a==='steal'||a==='swap'){if(k===cur.card.id+':'+a){if(a==='steal') doSteal(seat); else doSwapPick(seat,v)} netPush(); return}
+  if(cur.phase==='dutch'){
+    if(k===cur.card.id+':dutch'){if(a==='buy') dutchBuy(seat,v); else if(a==='veto') doVeto(seat); else if(a==='peek') usePeek(seat); else if(a==='lock') doLock(seat,v)}
+    netPush(); return;
+  }
   if(actor()!==seat||k!==netKey()){netPush(); return}
+  if(a==='lock') humanAct('Kilit',function(){return doLock(seat,v)});
   if(a==='raise'){var inc=+v; if(bidIncs().indexOf(inc)>=0) humanAct('+'+inc+'$',function(){return doBid(inc)})}
   else if(a==='pass') humanAct('pas',doPass);
   else if(a==='take') humanAct('kartı aldı',doTake);
   else if(a==='skip') humanAct('kartı geçti',doSkip);
-  else if(a==='veto') humanAct('Veto',doVeto);
+  else if(a==='veto') humanAct('Veto',function(){return doVeto()});
   else if(a==='peek') usePeek(seat);
   netPush();
 }
@@ -9176,7 +9227,7 @@ function netHello(){
 }
 function netAct(a,v){
   var cur=state.cur; if(!cur) return;
-  netSend({t:'act',cid:NET.cid,seat:NET.seat,a:a,v:v,k:a==='seal'?cur.card.id+':seal':netKey()});
+  netSend({t:'act',cid:NET.cid,seat:NET.seat,a:a,v:v,k:/^(seal|steal|swap)$/.test(a)?cur.card.id+':'+a:cur.phase==='dutch'?cur.card.id+':dutch':netKey()});
   var cw=$('#ctrlWrap'); if(cw) cw.classList.add('sent');
   clearTimeout(NET.sentT); NET.sentT=setTimeout(function(){var c=$('#ctrlWrap'); if(c) c.classList.remove('sent')},2500);
 }
@@ -9184,12 +9235,14 @@ function netAct(a,v){
 function netClientClick(act,b){
   var cur=state.cur, me=NET.seat, i;
   switch(act){
-    case 'sound': case 'look': case 'fs': case 'copyResult': case 'reveal': case 'sealAdj': case 'sealSet': case 'shareImg': case 'imgShare': case 'imgSave': case 'voteTap': case 'voteClear': case 'voteSend': return false;
+    case 'sound': case 'look': case 'fs': case 'copyResult': case 'reveal': case 'sealAdj': case 'sealSet': case 'lockOpen': case 'swTap': case 'shareImg': case 'imgShare': case 'imgSave': case 'voteTap': case 'voteClear': case 'voteSend': return false;
     case 'rx': rxSend(+b.dataset.i); return true;
     case 'netAv': if(NET.seat>=0) netSend({t:'av',cid:NET.cid,seat:NET.seat,i:+b.dataset.i}); return true;
-    case 'raise': case 'pass': case 'take': case 'skip': case 'veto': case 'peek':
-      if(NET.has&&cur&&me>=0&&actor()===me&&Date.now()>=guardUntil&&!NET.pz) netAct(act,act==='raise'?+b.dataset.inc:null);
+    case 'raise': case 'pass': case 'take': case 'skip': case 'veto': case 'peek': case 'lock': case 'buy':
+      if(NET.has&&cur&&me>=0&&(actor()===me||(cur.phase==='dutch'&&cur.inn.indexOf(me)>=0))&&Date.now()>=guardUntil&&!NET.pz) netAct(act,act==='raise'?+b.dataset.inc:act==='lock'?+b.dataset.t:act==='buy'?+b.dataset.v:null);
       return true;
+    case 'steal': if(NET.has&&cur&&me>=0&&Date.now()>=guardUntil&&!NET.pz) netAct('steal',null); return true;
+    case 'swDo': case 'swNo': if(NET.has&&cur&&cur.phase==='swap'&&me>=0&&!NET.pz) netAct('swap',act==='swDo'&&swapSel.length===2?swapSel.slice():null); return true;
     case 'seal':
       if(NET.has&&cur&&cur.phase==='sealed'&&me>=0&&cur.order.indexOf(me)>=0&&cur.sealed[me]==null&&!NET.pz) netAct('seal',sealVal);
       return true;
@@ -9215,6 +9268,8 @@ function netClientClick(act,b){
 }
 function netFx(a,b){
   if(!a||!b||!a.card||!b.card||a.card.id!==b.card.id) return;
+  if(b.phase==='result'&&a.phase==='result'&&b.result&&b.result.why==='steal'&&a.result&&a.result.why!=='steal'){sfx('sold'); if(b.result.winner===NET.seat||b.result.from===NET.seat) buzz([30,40,30]); return}
+  if(b.phase==='dutch'&&b.bid!==a.bid){sfx('tick'); return}
   if(b.phase==='result'&&a.phase!=='result'){
     sfx(b.result&&b.result.kind==='sold'?'sold':'unsold');
     if(b.result&&b.result.kind==='sold'&&b.result.winner===NET.seat) buzz(35);
@@ -9261,6 +9316,10 @@ function netClientView(){
     var inOrd=me>=0&&cur.order.indexOf(me)>=0;
     if(inOrd&&cur.sealed[me]==null) return '';
     return netWaitHTML(a>=0?a:cur.order[0],inOrd?'Zarfın hazır. Diğer zarflar bekleniyor…':'Zarflar hazırlanıyor…',false);
+  }
+  if(cur.phase==='swap'){
+    var inS=me>=0&&cur.order.indexOf(me)>=0; if(inS&&cur.picks[me]==null) return '';
+    return netWaitHTML(a>=0?a:cur.order[0],inS?'Seçimin alındı. Diğer oyuncular bekleniyor…':'Son dokunuşlar yapılıyor…',false);
   }
   if((cur.phase==='bidding'||cur.phase==='offer')&&a>=0&&a!==me) return netWaitHTML(a,'Sıra '+Pl[a].name+' oyuncusunda.',false);
   return '';
@@ -9494,17 +9553,20 @@ function gmodesHTML(){
   }).join('');
 }
 function modesHTML(){
-  var s=state.setup, n=setupN(), tm=String(setupTimer()), jk=s.jokers?'1':'0';
-  var au=s.auction==='sealed'?'sealed':'open', ev=s.events?'1':'0', canTeam=(n===4||n===6)&&setupScore()!=='oylama', tmn=setupTeams()?'1':'0', gl=String([2,3,5].indexOf(+s.goal)>=0?s.goal:0), vc=s.voice?'1':'0';
+  var s=state.setup, n=setupN(), tm=String(setupTimer()), pk=s.packs?'1':'0';
+  var au=AUCTIONS.indexOf(s.auction)>=0?s.auction:'open', ev=s.events?'1':'0', canTeam=(n===4||n===6)&&setupScore()!=='oylama', tmn=setupTeams()?'1':'0', gl=String([2,3,5].indexOf(+s.goal)>=0?s.goal:0), vc=s.voice?'1':'0';
   return stepHTML('slots','Slot sayısı')+stepHTML('budget','Başlangıç parası')+
     '<div class="field"><span class="lbl" id="timerLbl">Hamle süresi</span><div class="seg" style="--n:3" role="radiogroup" aria-labelledby="timerLbl">'+
       seg('timer','0','Kapalı',tm)+seg('timer','10','10 sn',tm)+seg('timer','20','20 sn',tm)+'</div></div>'+
-    '<div class="field"><span class="lbl" id="aucLbl">Teklif türü</span><div class="seg" style="--n:2" role="radiogroup" aria-labelledby="aucLbl">'+
-      seg('auction','open','Açık artırma',au)+seg('auction','sealed','Kapalı zarf',au)+'</div>'+
-      '<p class="diff-note">'+(au==='sealed'?'Herkes karta gizlice tek bir teklif yazar. Zarflar birlikte açılır; en yüksek teklif kartı alır ve yazdığını öder. Eşitlikte o kartta sıra önceliği olan kazanır; bütün zarflar boşsa kart ona ücretsiz teklif edilir.':'Sırayla artırılır ya da pas geçilir; son kalan kartı alır.')+'</p></div>'+
+    '<div class="field"><span class="lbl" id="aucLbl">Teklif türü</span><div class="seg" style="--n:3" role="radiogroup" aria-labelledby="aucLbl">'+
+      seg('auction','open','Açık artırma',au)+seg('auction','sealed','Kapalı zarf',au)+seg('auction','dutch','Düşen fiyat',au)+'</div>'+
+      '<p class="diff-note">'+(au==='dutch'?'Fiyat yüksekten başlar ve adım adım düşer; ilk basan kartı o fiyata alır. 0$’da da kimse basmazsa kart elenir. Aynı cihazda herkesin kendi düğmesi olur, telefonla katılınca herkes kendi telefonundan basar.':au==='sealed'?'Herkes karta gizlice tek bir teklif yazar. Zarflar birlikte açılır; en yüksek teklif kartı alır ve yazdığını öder. Eşitlikte o kartta sıra önceliği olan kazanır; bütün zarflar boşsa kart ona ücretsiz teklif edilir.':'Sırayla artırılır ya da pas geçilir; son kalan kartı alır.')+'</p></div>'+
     '<div class="field"><span class="lbl" id="evLbl">Sürpriz kartlar</span><div class="seg" style="--n:2" role="radiogroup" aria-labelledby="evLbl">'+
       seg('events','1','Açık',ev)+seg('events','0','Kapalı',ev)+'</div>'+
       '<p class="diff-note">Yaklaşık beş karttan biri olayla gelir: <b>Açık Kart</b> (gücü görünür), <b>Kör Kart</b> (adı gizli), <b>Altın Kart</b> (ek puan), <b>İadeli Kart</b> (paranın bir kısmı geri).</p></div>'+
+    '<div class="field"><span class="lbl" id="pkLbl">Paket satış</span><div class="seg" style="--n:2" role="radiogroup" aria-labelledby="pkLbl">'+
+      seg('packs','1','Açık',pk)+seg('packs','0','Kapalı',pk)+'</div>'+
+      '<p class="diff-note">Yaklaşık beş turdan birinde iki kart birlikte satılır: biri açık, biri kapalıdır. Alan iki slotunu birden doldurur; kapalı kart satılınca açılır.</p></div>'+
     (canTeam?'<div class="field"><span class="lbl" id="tmLbl">Takımlar</span><div class="seg" style="--n:2" role="radiogroup" aria-labelledby="tmLbl">'+
       seg('teams','0','Herkes tek',tmn)+seg('teams','1','2 takım',tmn)+'</div>'+
       '<p class="diff-note">Koltuklar sırayla dağılır: '+(n===6?'1-3-5':'1-3')+' A takımı, '+(n===6?'2-4-6':'2-4')+' B takımı. Herkes kendi bütçesiyle kendi kadrosunu kurar; takımın puanı üyelerinin toplamıdır.</p></div>':'')+
@@ -9514,13 +9576,14 @@ function modesHTML(){
     (voiceOK()?'<div class="field"><span class="lbl" id="vcLbl">Sunucu sesi</span><div class="seg" style="--n:2" role="radiogroup" aria-labelledby="vcLbl">'+
       seg('voice','1','Açık',vc)+seg('voice','0','Kapalı',vc)+'</div>'+
       '<p class="diff-note">Bu cihaz yeni kartı, teklifleri ve satışları sesli okur. Oyunun sesi açık olmalı; cihazda Türkçe konuşma sesi yoksa okuma bozuk çıkabilir.</p></div>':'')+
-    '<div class="field"><span class="lbl" id="jokLbl">Jokerler</span><div class="seg" style="--n:2" role="radiogroup" aria-labelledby="jokLbl">'+
-      seg('jokers','1','Açık',jk)+seg('jokers','0','Kapalı',jk)+'</div>'+
-      '<p class="diff-note">Her insan oyuncunun bir <b>Dürbün</b>’ü (kartın gücünü 9 sayılık, yıldızlı modlarda yıldızını 3’lük aralıkta gösterir) ve bir <b>Veto</b>’su (kendi sırasında kartı eler) olur.</p></div>';
+    '<div class="field"><span class="lbl" id="jokLbl">Jokerler</span><div class="gmodes" role="group" aria-labelledby="jokLbl">'+JK_KEYS.map(function(k){
+      var off=k==='swap'&&setupScore()!=='duello';
+      return '<label class="gmode"><input type="checkbox" name="jk" value="'+k+'"'+(s.jk[k]&&!off?' checked':'')+(off?' disabled':'')+'><span class="gmode-c"><i class="jk" aria-hidden="true">'+JK[k].k+'</i><b>'+JK[k].n+'</b><small>'+esc(JK[k].d)+(off?' Yalnızca Düello modunda kullanılır.':'')+'</small></span></label>'}).join('')+'</div>'+
+      '<p class="diff-note">Her insan oyuncu, seçili jokerlerin her birini maçta bir kez kullanır. Bilgisayarların jokeri yoktur.</p></div>';
 }
 function setupSumText(){
   var n=setupN(), sl=setupSlots(), d=deckSize(), need=n*sl, t=setupTimer();
-  var txt='Her oyuncu '+sl+' slot ve '+setupBudget()+'$ bütçeyle başlar. '+(t?'Her hamle için '+t+' saniye var. ':'')+'Seçili destede '+d+' kart var.';
+  var txt='Her oyuncu '+sl+' slot ve '+setupBudget()+'$ bütçeyle başlar. '+(t&&state.setup.auction!=='dutch'?'Her hamle için '+t+' saniye var. ':'')+'Seçili destede '+d+' kart var.';
   if(d<need) return {txt:txt+' Bu deste '+n+' oyuncu × '+sl+' slot için yetmez (en az '+need+' kart gerekli). Kadroyu küçült ya da oyuncu sayısını azalt.',err:true};
   if(d<need+n) return {txt:txt+' Deste dar: kart seçme şansı az olur, kadrolar neredeyse sırayla dolar.',warn:true};
   return {txt:txt};
@@ -9701,7 +9764,11 @@ function renderSetup(){
       '<li><b>Kapalı zarf</b> seçilirse artırma yapılmaz: herkes karta gizlice tek bir teklif yazar (aynı cihazda sırayla, “diğerleri bakmasın” perdesiyle). Zarflar birlikte açılır; en yüksek teklif kartı alır ve yazdığını öder. Eşitlikte o kartta sıra önceliği olan kazanır; bütün zarflar boşsa kart ona ücretsiz teklif edilir. Mühürlenen zarf geri alınamaz.</li>'+
       '<li><b>Sürpriz kartlar</b> açıksa yaklaşık beş karttan biri olayla gelir. Açık Kart’ın gücü herkese görünür. Kör Kart’ın adı ve resmi satılana kadar gizlidir, yalnızca kategorisi görünür. Altın Kart oyun sonunda ek puan getirir: Düello ve Podyum’da kartın gücü '+GOLD_PTS+' fazla sayılır, Yıldız ve Zayıf Halka’da +'+GOLD_STAR+' yıldız, Oylama’da +'+GOLD_VOTE+' oy puanı verir. İadeli Kart’ı alan, ödediğinin '+CASH_BACK+'$’ını geri alır (büyük bütçede daha fazlasını).</li>'+
       '<li><b>Takım modu</b> 4 ve 6 kişide açılabilir: 1-3-5 numaralı koltuklar A, 2-4-6 numaralılar B takımıdır. Herkes kendi bütçesiyle kendi kadrosunu kurar; takımın puanı üyelerinin toplamıdır. Takım arkadaşının önde olduğu kartta üstüne çıkmamak akıllıcadır.</li>'+
-      '<li>Jokerler açıksa her insan oyuncunun bir Dürbün’ü ve bir Veto’su olur. <b>Dürbün</b> kartın gücünü 9 sayılık, yıldızlı modlarda yıldızını 3’lük bir aralıkta gösterir (gerçek değer hep içindedir) ve sırayı harcamaz; birden çok insan varken ekran önce “yalnızca sen bak” perdesi açar. <b>Veto</b> açık artırmada kendi sıranda kartı eler; kimse almaz.</li>'+
+      '<li><b>Düşen fiyat</b> seçilirse fiyat yüksekten başlar ve adım adım iner; ilk basan kartı o fiyata alır. Aynı cihazda her oyuncunun kendi düğmesi vardır, telefonla katılanlar kendi telefonundan basar. Telefonda basılan fiyat, mesaj yoldayken fiyat inse bile geçerlidir. 0$’da da kimse basmazsa kart elenir.</li>'+
+      '<li><b>Paket satış</b> açıksa bazı turlarda iki kart birlikte satılır: birincisi görünür, ikincisinin yalnızca kategorisi bellidir. Alan iki slotunu birden doldurur; tek boş slotu kalan o turda bekler.</li>'+
+      '<li>Kurulumda seçilen <b>jokerlerin</b> her birini her insan oyuncu maçta bir kez kullanır. <b>Dürbün</b> kartın gücünü 9 sayılık, yıldızlı modlarda yıldızını 3’lük bir aralıkta gösterir (gerçek değer hep içindedir) ve sırayı harcamaz; pakette kapalı kartı gösterir. <b>Veto</b> kendi sıranda kartı eler; kimse almaz.</li>'+
+      '<li><b>Kilit</b> seçtiğin rakibi o karttan çıkarır. Açık artırmada teklifi de en küçük adımla artırır, yani öndeki rakibi de geçebilirsin. Kapalı zarfta ve düşen fiyatta kilidi kullanan karta en az 1$ öder.</li>'+
+      '<li><b>Çal</b>, kart satıldıktan sonra birkaç saniye açılır: boş slotun varsa kartı fiyatının 2 katına (en az '+(2*SKIP_FEE)+'$, büyük bütçede daha fazla) alırsın, eski sahibinin parası geri döner. Çalınan kart bir daha çalınamaz. <b>Yer Değiştir</b> yalnızca Düello’da vardır: maç bitince, güçler açılmadan önce kadrondaki iki kartın sırasını değiştirirsin; herkesin seçimi birlikte uygulanır.</li>'+
       '<li>Hamle süresi açıksa süre dolunca açık artırmada pas sayılır, ücretsiz teklifte kart geçilir, tek başına kalınca kart alınır. Resim penceresi ya da Dürbün perdesi açıkken oyun durur.</li>'+
       '<li>Yanlış dokunduysan <b>Geri al</b> son insan hamlesini (artırma, pas, alma, geçme, Veto) sıradaki kart açılana kadar geri alır. Dürbün geri verilmez, Veto geri verilir.</li>'+
       '<li>Oyun slotlar dolunca, kimsenin alabileceği kart kalmayınca ya da kartlar bitince sona erer. Kalan para hiçbir modda puan getirmez; paranı kartlara harca. Eşitlikte önce toplam güç, sonra en güçlü tek kart belirler.</li>'+
@@ -9710,7 +9777,7 @@ function renderSetup(){
       '<li>Detaylı temalarda her kartın bir kategorisi ve kısa bir bilgi notu var. Tema seçince altta temanın kategorilerini, güç aralığını ve kart listesini görürsün; tek tek kart güçleri yine gizli kalır.</li>'+
       '<li>Kartlardaki görsellerin kaynağı her kartın altında yazar; “Temsili” yazanlar kartın kendisini değil konusunu gösterir. Kamera düğmesiyle karta kendi resmini ekleyebilir, tema detayındaki “Toplu resim ekle” ile birçok resmi birden yükleyebilir, “Yedekle” ile eklediklerini başka cihaza taşıyabilirsin. Tema kapak çizimlerinin hepsi bu oyun için yapıldı.</li>'+
       '<li>Bilgisayar oyuncular kartların gizli gücünü tahmin ederek oynar. Zorluk arttıkça tahminleri isabetli, harcamaları disiplinli olur. Her birinin bir kişiliği vardır (cimri, hırslı, sabırlı, kumarbaz, blöfçü, dengeli); kişilik oyun tarzını ve repliklerini değiştirir, zorluğu belirgin biçimde değiştirmez. Jokerleri yoktur.</li>'+
-      '<li>Klavye: <b>1</b>, <b>2</b>, <b>3</b> (varsa <b>4</b>) ile soldan sağa artırma düğmeleri, <b>P</b> pas, <b>A</b> kartı al, <b>G</b> geç, <b>D</b> Dürbün, <b>V</b> Veto, <b>Z</b> geri al. Kapalı zarfta <b>↑</b> / <b>↓</b> teklifi değiştirir, <b>Enter</b> zarfı kapatır.</li>'+
+      '<li>Klavye: <b>1</b>, <b>2</b>, <b>3</b> (varsa <b>4</b>) ile soldan sağa artırma düğmeleri, <b>P</b> pas, <b>A</b> kartı al, <b>G</b> geç, <b>D</b> Dürbün, <b>V</b> Veto, <b>K</b> Kilit, <b>Ç</b> Çal, <b>Z</b> geri al. Düşen fiyatta oyuncu numarası (tek kişiyken <b>A</b> ya da boşluk) kartı alır. Kapalı zarfta <b>↑</b> / <b>↓</b> teklifi değiştirir, <b>Enter</b> zarfı kapatır.</li>'+
       (netOK()?'<li><b>Telefonla katılma</b> açılınca bir oda kodu ve bağlantı oluşur. Arkadaşların bağlantıyı kendi telefonunda açıp koltuğunu seçer; teklif, pas, Dürbün ve kapalı zarf kendi telefonundan yapılır, bu ekran ortak tahta olur. Kapalı zarfta herkes aynı anda yazabilir. Telefonu kopan oyuncunun sırası bu ekrandan oynanabilir. Telefondan gönderilen tepkiler (😂, “Kazık!”, “Blöf!”…) herkesin ekranında uçuşur. Oyun sırasında üstteki oda çipine basınca karekod ve oda kodu büyük açılır; geç gelen de katılabilir.</li>':'')+
       '<li><b>Turnuva</b> açıkken seçilen galibiyet sayısına ilk ulaşan şampiyon ilan edilir. <b>Sunucu sesi</b> yeni kartı, teklifleri ve satışları sesli okur. Oyuncu numarasına basarak her oyuncuya bir <b>simge</b> seçebilirsin.</li>'+
       '<li>Maç sonunda her oyuncu maçtaki oyununa göre bir <b>unvan</b> alır (Kelepirci, Para Babası, Kazık Yiyen…). <b>Sonuç resmi</b> düğmesi, gruba atılabilecek hazır bir sonuç görseli üretir.</li>'+
@@ -9770,6 +9837,14 @@ function startGame(){
       else prevEv=false;
     });
   }
+  /* Paket satış: işaretli kart ile arkasındaki kart birlikte satılır; ikincisi satılana kadar kapalıdır. */
+  if(s.packs){
+    var lastPk=-2, mean2=Math.round(raw.reduce(function(a,c){return a+c[2]},0)/raw.length);
+    pool.forEach(function(card,j){
+      if(j-lastPk<2||!pool[j+1]||card.ev||pool[j+1].ev||Math.random()>=PACK_RATE) return;
+      card.pk=1; pool[j+1].be=mean2; lastPk=j;
+    });
+  }
   var used={}, cpuNo=0;
   var names=seats.map(function(st,q){
     var nm=st.cpu?(PERS[st.pers]?PERS[st.pers].name:(cpuIdx.length>1?CPU_NAME+' '+(++cpuNo):CPU_NAME)):((st.name||'').trim()||'Oyuncu '+(q+1));
@@ -9778,11 +9853,12 @@ function startGame(){
     used[lk(nm)]=1; return nm;
   });
   clearTimers();
-  var jok=!!s.jokers, budget=setupBudget();
-  state.settings={slots:sl,budget:budget,timer:setupTimer(),jokers:jok,auction:s.auction==='sealed'?'sealed':'open',events:!!s.events,score:setupScore(),teams:setupTeams(),goal:[2,3,5].indexOf(+s.goal)>=0?+s.goal:0};
+  var JS={}, jok=false, budget=setupBudget();
+  JK_KEYS.forEach(function(k){JS[k]=!!s.jk[k]&&(k!=='swap'||setupScore()==='duello'); if(JS[k]) jok=true});
+  state.settings={slots:sl,budget:budget,timer:setupTimer(),jokers:jok,jk:JS,auction:AUCTIONS.indexOf(s.auction)>=0?s.auction:'open',events:!!s.events,packs:!!s.packs,score:setupScore(),teams:setupTeams(),goal:[2,3,5].indexOf(+s.goal)>=0?+s.goal:0};
   state.players=seats.map(function(st,q){
     return {name:names[q],budget:budget,squad:[],cpu:!!st.cpu,diff:st.cpu?(DIFF[st.diff]?st.diff:'normal'):'',pers:st.cpu?st.pers:'',av:st.cpu?'':(AVATARS.indexOf(st.av)>=0?st.av:''),bids:0,fees:0,skips:0,
-      jokers:{peek:jok&&!st.cpu,veto:jok&&!st.cpu},used:[]};
+      jokers:JK_KEYS.reduce(function(o,k){o[k]=JS[k]&&!st.cpu; return o},{}),used:[]};
   });
   state.themeName=themeName; state.themeKey=themeKey; state.infoLabel=infoLabel; state.pool=pool; state.idx=0; state.lastFilled=null;
   state.starter=Math.floor(Math.random()*n); state.revealed=false; state.counted=false; state.celebrated=false; state.log=[]; state.undo=null; state.vote=null;
@@ -9809,8 +9885,13 @@ function gameOver(from){
   return !state.players.some(function(p){return p.squad.length<S&&p.budget>=minBase});
 }
 function logResult(card,r){
-  state.log.push({n:card.n,c:card.c||'',p:card.p,e:card.e!=null?card.e:null,kind:r.kind,w:r.kind==='sold'?r.winner:null,price:r.net!=null?r.net:(r.price||0),
-    fee:r.fee||0,payer:r.payer!=null?r.payer:null,veto:r.veto!=null?r.veto:null,ev:card.ev||'',bids:r.bids||null});
+  var C=[card].concat(state.cur.card2||[]), hv=halves(r.net!=null?r.net:(r.price||0));
+  C.forEach(function(c,i){
+    var e={n:c.n,c:c.c||'',p:c.p,e:c.e!=null?c.e:null,kind:r.kind,w:r.kind==='sold'?r.winner:null,price:hv[i],
+      fee:i?0:r.fee||0,payer:r.payer!=null?r.payer:null,veto:r.veto!=null?r.veto:null,ev:c.ev||'',bids:i?null:r.bids||null};
+    if(C.length>1) e.pk=1;
+    state.log.push(e);
+  });
   var paid=r.net!=null?r.net:(r.price||0);
   if(r.kind==='sold') say('Satıldı! '+P(r.winner).name+(paid?', '+paid+' dolar':', bedava')); else say('Kart elendi.');
 }
@@ -9825,12 +9906,20 @@ function nextIn(from){
   return null;
 }
 
+/* Paket yalnızca iki boş slotu olan en az iki oyuncu varken ve deste yeterliyken açılır; yoksa kartlar tek tek satılır. */
+function packOf(){
+  var c=state.pool[state.idx+1], S=slots(), two=0, need=0;
+  state.players.forEach(function(p){var f=S-p.squad.length; need+=f; if(f>1) two++});
+  return c&&two>1&&state.pool.length-state.idx>need?c:null;
+}
 function openCard(){
   var card=state.pool[state.idx], n=N();
-  var elig=allSeats().filter(function(i){return canBuy(i,card.base)});
+  var c2=card.pk?packOf():null;
+  var elig=allSeats().filter(function(i){return canBuy(i,card.base)&&(!c2||state.players[i].squad.length+2<=slots())});
   var cur={card:card,base:card.base,bid:card.base,leader:null,turn:null,phase:'bidding',offerTo:null,offerKind:null,result:null,msg:'',
     inn:elig.slice(),cpuMax:{},peeks:{},notes:[]};
-  state.cur=cur; state.undo=null;
+  if(c2){c2.hid=1; cur.card2=c2}
+  state.cur=cur; state.undo=null; lockOpen='';
   if(elig.length===0){
     cur.phase='result'; cur.result={kind:'unsold',reason:'Kimsenin bütçesi ya da boş slotu yok.'};
     logResult(card,cur.result);
@@ -9847,9 +9936,179 @@ function openCard(){
       for(k=0;k<n;k++){q=(t+k)%n; if(elig.indexOf(q)>=0) ord.push(q)}
       cur.phase='sealed'; cur.order=ord; cur.sealed={};
       sealedNext();
-    }else cur.turn=t;
+    }else if(dutchOn()) dutchOpen();
+    else cur.turn=t;
   }
-  if(cur.phase!=='result') say('Sıradaki kart: '+(card.ev==='blind'?'kör kart':card.n),true);
+  if(cur.phase!=='result') say(c2?'Paket: '+card.n+' ve kapalı bir kart':'Sıradaki kart: '+(card.ev==='blind'?'kör kart':card.n),true);
+}
+
+/* ---------- jokerler ----------
+   Her insan oyuncu açık olan her jokeri maçta bir kez kullanır; bilgisayarların jokeri yoktur. */
+var JK={
+  peek:{n:'Dürbün',k:'D',d:'Kartın gücünü 9 sayılık, yıldızlı modlarda yıldızını 3’lük bir aralıkta gösterir. Sırayı harcamaz.'},
+  veto:{n:'Veto',k:'V',d:'Satıştaki kartı eler; kimse alamaz.'},
+  steal:{n:'Çal',k:'Ç',d:'Az önce satılan kartı fiyatının 2 katına elinden alırsın. Eski sahibinin parası geri döner.'},
+  lock:{n:'Kilit',k:'K',d:'Seçtiğin bir rakip o karttan çıkar. Açık artırmada teklifi de bir adım artırırsın.'},
+  swap:{n:'Yer Değiştir',k:'Y',d:'Maç bitince, güçler açılmadan önce kadrondaki iki kartın sırasını değiştirirsin.'}
+};
+var JK_KEYS=Object.keys(JK), STEAL_MS=4600, PACK_RATE=.2, DUTCH_HOLD=2600, DUTCH_TICK=850;
+var lockOpen='', swapSel=[], swapKey='';
+function hasJk(i,k){var pl=P(i); return jokersOn()&&isHuman(i)&&!!(pl.jokers&&pl.jokers[k])}
+function packN(){return state.cur&&state.cur.card2?2:1}
+function halves(v){return packN()===2?[Math.ceil(v/2),Math.floor(v/2)]:[v]}
+function useJk(p,k){var pl=state.players[p]; pl.jokers[k]=false; pl.used.push(k)}
+
+/* Kilit: rakip bu karttan çıkar. Kilidi kullanan o karta en az 1$ öder (bedava kart kapma yolu olmasın). */
+function lockTargets(p){
+  var cur=state.cur; if(!cur) return [];
+  var L=cur.phase==='sealed'?cur.order:cur.phase==='bidding'||cur.phase==='dutch'?cur.inn:[];
+  return L.filter(function(i){return i!==p&&!(teamsOn()&&teamOf(i)===teamOf(p))});
+}
+function canLock(p){
+  var cur=state.cur; if(!cur||!hasJk(p,'lock')) return false;
+  if(cur.phase==='dutch'?cur.inn.indexOf(p)<0:actor()!==p) return false;
+  var need=cur.phase==='bidding'?(cur.leader===null?cur.base:cur.bid)+bidIncs()[0]:1;
+  return state.players[p].budget>=need&&lockTargets(p).length>0;
+}
+function doLock(p,t){
+  var cur=state.cur; t=+t;
+  if(!canLock(p)||lockTargets(p).indexOf(t)<0) return false;
+  useJk(p,'lock'); lockOpen='';
+  var a=state.players[p].name, b=state.players[t].name;
+  (cur.locked=cur.locked||[]).push(t); (cur.lockBy=cur.lockBy||{})[p]=1;
+  cur.notes.push(a+' Kilit jokerini kullandı: '+b+' bu karttan çıktı.');
+  cur.inn=cur.inn.filter(function(i){return i!==t});
+  sfx('drum'); say(a+', '+b+' oyuncusunu kilitledi');
+  if(cur.phase==='bidding'){
+    doBid(bidIncs()[0]);
+    if(cur.phase==='auto'){cur.msg=b+' kilitlendi. Kart '+a+' oyuncusuna kalıyor.'; render()}
+    return true;
+  }
+  if(cur.phase==='sealed'){
+    cur.order=cur.order.filter(function(i){return i!==t}); delete cur.sealed[t];
+    render(); return true;
+  }
+  state.undo=null;
+  if(cur.inn.length===1){cur.bid=1; cur.leader=p; clearTimers(); award(p,1,'lock'); return true}
+  render(); return true;
+}
+
+/* Çal: satıştan sonra kısa bir süre, boş slotu ve parası olan rakipler kartı 2 katına alabilir. */
+function stealCost(r){return Math.max(2*r.price,2*moneyUnit())}
+function stealers(){
+  var cur=state.cur, r=cur&&cur.phase==='result'&&cur.result; if(!r||r.kind!=='sold'||r.from!=null) return [];
+  var c=stealCost(r), m=packN();
+  return allSeats().filter(function(i){
+    return i!==r.winner&&hasJk(i,'steal')&&!(teamsOn()&&teamOf(i)===teamOf(r.winner))&&state.players[i].budget>=c&&state.players[i].squad.length+m<=slots();
+  });
+}
+function doSteal(p){
+  if(stealers().indexOf(p)<0) return false;
+  var cur=state.cur, r=cur.result, v=r.winner, pl=state.players[p], vp=state.players[v], m=packN();
+  clearTimers(); state.undo=null;
+  vp.squad.splice(vp.squad.length-m,m); vp.budget+=r.net;
+  var cost=stealCost(r), back=cur.card.ev==='cash'?Math.min(cashBack(),cost):0, net=cost-back, h=halves(net), C=[cur.card].concat(cur.card2||[]);
+  pl.budget-=net; useJk(p,'steal');
+  C.forEach(function(c,i){pl.squad.push({card:c,price:h[i]}); var e=state.log[state.log.length-m+i]; e.w=p; e.price=h[i]; e.from=v});
+  state.lastFilled={p:p,i:pl.squad.length-m,m:m};
+  r.from=v; r.winner=p; r.price=cost; r.net=net; r.back=back; r.why='steal'; cur.leader=p; cur.bid=cost;
+  say(pl.name+' kartı çaldı! '+cost+' dolar'); sfx('sold'); buzz([30,40,30]);
+  render(); later(next,RESULT_MS+700); return true;
+}
+
+/* ---------- düşen fiyat ----------
+   Fiyat yüksekten başlar, basamak basamak iner; ilk basan o fiyata alır. 0$’da da kimse basmazsa kart elenir. */
+function dutchOn(){return !!(state.settings&&state.settings.auction==='dutch')}
+function dutchLevels(top){
+  var a=[], p=top, s=Math.max(1,Math.round(top/40)), q;
+  while(p>0){
+    a.push(p); q=p>14?Math.min(p-s,Math.round(p*.84)):p-s;
+    if(q>=30) q=Math.min(p-s,Math.round(q/5)*5);
+    p=q;
+  }
+  a.push(0); return a;
+}
+function dutchOpen(){
+  var cur=state.cur, mb=Math.max.apply(null,cur.inn.map(function(i){return state.players[i].budget}));
+  cur.phase='dutch'; cur.turn=null; cur.li=0;
+  cur.lv=dutchLevels(Math.min(mb,Math.max(3,Math.round(startBudget()*(cur.card2?.85:.6)))));
+  cur.bid=cur.lv[0];
+  cur.inn.forEach(function(q){if(state.players[q].cpu) cur.cpuMax[q]=dutchTarget(q)});
+  dutchArm();
+}
+function dutchArm(){
+  var cur=state.cur, id=cur.card.id, li=cur.li, best=-1, B=[];
+  cur.inn.forEach(function(q){
+    var v=state.players[q].cpu&&cur.cpuMax[q]!=null?cur.cpuMax[q]:-1;
+    if(v<cur.bid||state.players[q].budget<cur.bid) return;
+    if(v>best){best=v; B=[q]} else if(v===best) B.push(q);
+  });
+  if(B.length){
+    var b=B[Math.floor(Math.random()*B.length)];
+    later(function(){var c=state.cur; if(c&&c.phase==='dutch'&&c.card.id===id&&c.li===li) dutchBuy(b)},li?ri(250,700):ri(1500,2300));
+  }
+  later(dutchTick,li>=cur.lv.length-1||!li?DUTCH_HOLD:DUTCH_TICK);
+}
+function dutchTick(){
+  var cur=state.cur; if(!cur||cur.phase!=='dutch') return;
+  if(cur.li>=cur.lv.length-1){
+    cur.phase='result'; cur.result={kind:'unsold',reason:'Fiyat 0$’a indi, kimse basmadı.'};
+    logResult(cur.card,cur.result); sfx('unsold'); render(); later(next,RESULT_MS); return;
+  }
+  cur.li++; cur.bid=cur.lv[cur.li]; sfx('tick');
+  dutchArm(); render();
+}
+function dutchPrice(p){var c=state.cur; return c.lockBy&&c.lockBy[p]?Math.max(1,c.bid):c.bid}
+/* v: telefonda ekranda görünen fiyat; mesaj yoldayken fiyat inmişse basılan fiyat geçerlidir. */
+function dutchBuy(p,v){
+  var cur=state.cur; if(!cur||cur.phase!=='dutch'||cur.inn.indexOf(p)<0) return false;
+  var pl=state.players[p], pr=dutchPrice(p);
+  if(typeof v==='number'&&v>pr&&cur.lv.indexOf(v)>=0&&v<=pl.budget) pr=v;
+  if(pl.budget<pr) return false;
+  clearTimers(); state.undo=null; lockOpen='';
+  pl.bids=(pl.bids||0)+1; cur.bid=pr; cur.leader=p;
+  award(p,pr,'dutch'); return true;
+}
+/* Bilgisayarın basacağı fiyat: kapalı zarftaki hesabın aynısı; bedavaya bile istemediği kartta -1. */
+function dutchTarget(p){
+  var me=state.players[p], d=diffOf(p), v=cpuView(p), m=cpuLimit(p,v), k=state.cur.inn.length;
+  if(m<=0) return v.value+v.base>=-d.take?0:-1;
+  return clamp(Math.round(m*((k<=2?.62:k===3?.72:.8)+(d.jump||0)*.2)+(Math.random()-.5)),1,Math.min(m,me.budget));
+}
+/* Bu ekranda düğmesi görünecek koltuklar: telefonda yalnızca kendisi, ana ekranda telefonu bağlı olmayan insanlar. */
+function dutchSeats(){
+  var cur=state.cur;
+  return cur.inn.filter(function(i){return netClient()?i===NET.seat:isHuman(i)&&!netRemote(i)});
+}
+
+/* ---------- son dokunuş (Yer Değiştir) ----------
+   Maç bitince Yer Değiştir jokeri olanlar seçim yapar; seçimler herkes bitince birlikte uygulanır. */
+function swapStart(){
+  var ord=[], n=N(), k, q;
+  if(gm()==='duello') for(k=0;k<n;k++){q=(state.starter+k)%n; if(hasJk(q,'swap')&&state.players[q].squad.length>1) ord.push(q)}
+  if(!ord.length){finish(); return}
+  state.undo=null; swapSel=[]; swapKey='';
+  state.cur={card:{id:'swap',n:'',t:'',p:0,base:0},base:0,bid:0,leader:null,turn:ord[0],phase:'swap',offerTo:null,offerKind:null,result:null,msg:'',
+    inn:[],cpuMax:{},peeks:{},notes:[],order:ord,picks:{}};
+  say('Son dokunuş',true); render();
+}
+function doSwapPick(p,v){
+  var cur=state.cur; if(!cur||cur.phase!=='swap'||cur.order.indexOf(p)<0||cur.picks[p]!=null) return false;
+  var sq=state.players[p].squad, a, b, t;
+  if(v!=null){
+    a=Array.isArray(v)?Math.floor(+v[0]):-1; b=Array.isArray(v)?Math.floor(+v[1]):-1;
+    if(!(a>=0&&b>=0&&a!==b&&a<sq.length&&b<sq.length)) return false;
+  }
+  cur.picks[p]=v==null?0:[Math.min(a,b),Math.max(a,b)]; sfx('flip'); swapSel=[];
+  cur.turn=null; cur.order.forEach(function(q){if(cur.turn===null&&cur.picks[q]==null) cur.turn=q});
+  if(cur.turn!==null){render(); return true}
+  cur.order.forEach(function(q){
+    var x=cur.picks[q]; if(!x) return;
+    sq=state.players[q].squad; t=sq[x[0]]; sq[x[0]]=sq[x[1]]; sq[x[1]]=t; useJk(q,'swap');
+    cur.notes.push(state.players[q].name+': '+(x[0]+1)+'. ↔ '+(x[1]+1)+'. sıra ('+sq[x[1]].card.n+' ↔ '+sq[x[0]].card.n+').');
+  });
+  cur.phase='swapped'; state.lastFilled=null;
+  render(); later(finish,cur.notes.length?3200:900); return true;
 }
 
 /* ---------- kapalı zarf ---------- */
@@ -9868,7 +10127,7 @@ function sealedNext(){
 function doSeal(v){
   var cur=state.cur; if(!cur||cur.phase!=='sealed'||cur.turn==null) return false;
   var p=cur.turn, pl=state.players[p];
-  v=Math.floor(+v)||0;
+  v=Math.floor(+v)||0; if(cur.lockBy&&cur.lockBy[p]) v=Math.max(1,v);
   if(v<0||v>pl.budget) return false;
   cur.sealed[p]=v; if(v>0) pl.bids=(pl.bids||0)+1;
   cur.msg=pl.name+' zarfını kapattı.'; state.undo=null;
@@ -9893,11 +10152,15 @@ function sealedReveal(){
   cur.leader=w;
   award(w,best,'sealed',{bids:cur.sealed,tied:tied.length>1?tied:null});
 }
+/* Bilgisayarın bu karta (ya da pakete) en fazla ödeyeceği tutar. */
+function cpuLimit(p,v){
+  var me=state.players[p], d=diffOf(p), cap=v.mine<=2?me.budget:Math.floor(me.budget*BOT[gm()].cap*packN()/v.mine);
+  return clamp(Math.floor((v.value+v.base)/botRate())+(d.over+ri(-d.jit,d.jit))*moneyUnit(),0,Math.min(me.budget,cap));
+}
 /* Bilgisayarın zarfı: en fazla ödeyeceği tutarı rakip sayısına göre kırpar (az rakip, daha çok kırpma). */
 function cpuSealed(p){
   var cur=state.cur, me=state.players[p], d=diffOf(p), v=cpuView(p);
-  var cap=v.mine<=2?me.budget:Math.floor(me.budget*BOT[gm()].cap/v.mine);
-  var m=clamp(Math.floor((v.value+v.base)/botRate())+(d.over+ri(-d.jit,d.jit))*moneyUnit(),0,Math.min(me.budget,cap));
+  var m=cpuLimit(p,v);
   if(m<=0) return 0;
   var k=cur.order.length, shade=(k<=2?.62:k===3?.72:.8)+(d.jump||0)*.2;
   return clamp(Math.round(m*shade+(Math.random()-.5)),1,m);
@@ -9905,21 +10168,23 @@ function cpuSealed(p){
 
 function next(){
   clearTimers();
-  state.idx++; state.lastFilled=null; state.undo=null;
-  if(gameOver(state.idx)){finish();return}
+  state.idx+=packN(); state.lastFilled=null; state.undo=null;
+  if(gameOver(state.idx)){swapStart();return}
   openCard(); render();
 }
 
 function award(p,price,why,info){
   var cur=state.cur, pl=state.players[p];
   var back=cur.card.ev==='cash'?Math.min(cashBack(),price):0, net=price-back;
-  pl.budget-=net; pl.squad.push({card:cur.card,price:net});
-  state.lastFilled={p:p,i:pl.squad.length-1};
+  var hv=halves(net), m2=packN();
+  pl.budget-=net; pl.squad.push({card:cur.card,price:hv[0]});
+  if(cur.card2){delete cur.card2.hid; pl.squad.push({card:cur.card2,price:hv[1]})}
+  state.lastFilled={p:p,i:pl.squad.length-m2,m:m2};
   cur.phase='result'; cur.turn=null;
   cur.result={kind:'sold',winner:p,price:price,net:net,back:back,why:why||'',by:info&&info.by!=null?info.by:null,drop:info&&info.drop||null,
     bids:info&&info.bids||null,tied:info&&info.tied||null};
   logResult(cur.card,cur.result); sfx('sold'); buzz(35);
-  render(); later(next,why==='sealed'?SEAL_MS:RESULT_MS);
+  render(); later(next,Math.max(why==='sealed'?SEAL_MS:RESULT_MS,stealers().length?STEAL_MS:0));
 }
 
 function doBid(inc){
@@ -9985,22 +10250,24 @@ function doSkip(){
   logResult(cur.card,cur.result); sfx('unsold');
   render(); later(next,RESULT_MS); return true;
 }
-function doVeto(){
-  var cur=state.cur; if(!cur||(cur.phase!=='bidding'&&cur.phase!=='sealed')) return false;
-  var p=cur.turn; if(!canVeto(p)) return false;
-  var pl=state.players[p]; pl.jokers.veto=false; pl.used.push('veto');
+function doVeto(q){
+  var cur=state.cur, du=!!cur&&cur.phase==='dutch'; if(!cur||(!du&&cur.phase!=='bidding'&&cur.phase!=='sealed')) return false;
+  var p=du?q:cur.turn; if(!canVeto(p)||(du&&cur.inn.indexOf(p)<0)) return false;
+  var pl=state.players[p]; useJk(p,'veto');
+  if(du){clearTimers(); state.undo=null; cur.bid=0}
   cur.phase='result'; cur.turn=null;
-  cur.result={kind:'unsold',veto:p,reason:pl.name+' Veto jokerini kullandı; kart elendi.'};
+  cur.result={kind:'unsold',veto:p,reason:pl.name+' Veto jokerini kullandı; '+(cur.card2?'paket':'kart')+' elendi.'};
   logResult(cur.card,cur.result); sfx('unsold');
   render(); later(next,RESULT_MS); return true;
 }
 /* Dürbün: gerçek güç her zaman gösterilen 9 sayılık aralığın içindedir. Sırayı harcamaz. */
 function usePeek(p){
   var cur=state.cur;
-  if(!cur||(cur.phase!=='bidding'&&cur.phase!=='offer'&&cur.phase!=='sealed')||actor()!==p||!canPeek(p)||cur.peeks[p]) return false;
-  var lo=clamp(cur.card.p-ri(0,8),1,91), pl=state.players[p];
+  if(!cur||(cur.phase==='dutch'?cur.inn.indexOf(p)<0:(cur.phase!=='bidding'&&cur.phase!=='offer'&&cur.phase!=='sealed')||actor()!==p)||!canPeek(p)||cur.peeks[p]) return false;
+  /* Pakette kapalı kartı gösterir. */
+  var tc=cur.card2||cur.card, lo=clamp(tc.p-ri(0,8),1,91), pl=state.players[p];
   cur.peeks[p]=[lo,lo+8];
-  if(starMode()){lo=clamp((cur.card.st||1)-ri(0,2),1,8); cur.peeks[p]=[lo,lo+2,1]} pl.jokers.peek=false; pl.used.push('peek');
+  if(starMode()){lo=clamp((tc.st||1)-ri(0,2),1,8); cur.peeks[p]=[lo,lo+2,1]} useJk(p,'peek');
   cur.notes.push(pl.name+' Dürbün jokerini kullandı.');
   sfx('flip');
   render();
@@ -10025,7 +10292,7 @@ function openPeek(p){
     var b=e.target.closest('[data-peek]'); if(!b) return;
     if(b.dataset.peek==='show'){
       var r=state.cur&&state.cur.peeks&&state.cur.peeks[p], box=$('#peekRange');
-      if(r&&box){box.innerHTML='<span>Bu kartın '+(r[2]?'yıldızı':'gücü')+'</span><b>'+peekTxt(r)+'</b><span>arasında.</span>'; box.hidden=false}
+      if(r&&box){box.innerHTML='<span>'+(state.cur.card2?'Kapalı kartın ':'Bu kartın ')+(r[2]?'yıldızı':'gücü')+'</span><b>'+peekTxt(r)+'</b><span>arasında.</span>'; box.hidden=false}
       b.hidden=true;
       var h=$('#peekHelp'); if(h) h.textContent='Aklında tut; pencere kapanınca aralık bir daha gösterilmez.';
       var c=m.querySelector('[data-peek="close"]'); if(c){c.textContent='Gördüm, kapat'; c.focus()}
@@ -10046,6 +10313,8 @@ function resume(){
   if(cur.phase==='result') later(next,900);
   else if(cur.phase==='auto') later(function(){award(cur.leader,cur.bid,'budget',{drop:cur.drop||[]})},900);
   else if(cur.phase==='sealing') later(sealedReveal,900);
+  else if(cur.phase==='dutch') dutchArm();
+  else if(cur.phase==='swapped') later(finish,1500);
 }
 
 function finish(){
@@ -10071,7 +10340,8 @@ function doUndo(){
   var u=state.undo, nowCur=state.cur, nowP=state.players, cur=u.cur;
   closePeek(true); clearTimers();
   /* Dürbün geri verilmez; bilgisayarın teklif sınırı yeniden çekilmez (geri alma hile için kullanılamasın). */
-  cur.card=state.pool[state.idx]||cur.card;
+  cur.card=state.pool[state.idx]||cur.card; if(cur.card2){cur.card2=state.pool[state.idx+1]||cur.card2; cur.card2.hid=1}
+  lockOpen='';
   cur.peeks=nowCur.peeks||{}; cur.cpuMax=nowCur.cpuMax||{}; cur.notes=(nowCur.notes||[]).slice();
   u.players.forEach(function(pl,i){
     var np=nowP[i]; if(!np) return;
@@ -10089,7 +10359,14 @@ function doUndo(){
   sfx('pass'); render();
 }
 function applyGuard(){
-  var a=actor(), key=(state.cur?state.cur.card.id:'')+':'+a, cw=$('#ctrlWrap');
+  var a=actor(), key=(state.cur?state.cur.card.id:'')+':'+a, cw=$('#ctrlWrap'), ph=state.cur?state.cur.phase:'';
+  /* Sıraya bağlı olmayan düğmeler (düşen fiyat, Çal) yeni çıktığında da kısa bir çift dokunma koruması olur. */
+  var fk=ph==='dutch'?state.cur.card.id+':d':ph==='result'&&stealers().length?state.cur.card.id+':s':'';
+  if(fk&&fk!==freeKey&&GUARD_MS>0){
+    guardUntil=Date.now()+GUARD_MS; clearTimeout(guardTimer);
+    guardTimer=setTimeout(function(){var c=$('#ctrlWrap'); if(c) c.classList.remove('guard')},GUARD_MS);
+  }
+  freeKey=fk;
   if(a>=0&&isHuman(a)&&key!==shownActor){
     if(shownActor!==-1&&shownActor!==''&&(!netClient()||a===NET.seat)){sfx('turn'); buzz(netClient()?[30,40,30]:18)}
     shownActor=key;
@@ -10147,6 +10424,7 @@ function onTimeout(t){
   stopTurn();
   var cur=state.cur, a=actor(); if(!cur||a<0||!isHuman(a)) return;
   var ok=false;
+  if(cur.phase==='swap'){doSwapPick(a,null); return}
   if(cur.phase==='sealed'){if(doSeal(0)&&state.cur&&state.cur.phase==='sealed'){state.cur.msg='Süre doldu: zarf boş kapandı. '+(state.cur.msg||''); renderCtrl(); save()} return}
   if(cur.phase==='bidding') ok=humanAct('süre doldu, pas',doPass);
   else if(cur.phase==='offer') ok=cur.offerKind==='solo'?humanAct('süre doldu, kart alındı',doTake):humanAct('süre doldu, geçti',doSkip);
@@ -10172,11 +10450,11 @@ function deckPct(x){
 }
 function phi(z){return 1/(1+Math.exp(-1.7*z))}
 /* Kartın bu oyuncu için moda göre değeri (güç puanına yakın ölçekte). */
-function botU(card,p){
+function botU(card,p,off){
   var m=gm(), e=estOf(card,p), g=card.ev==='gold', me=state.players[p], q, u;
   if(m==='oylama') return e+(g?4:0);
   if(m==='duello'){
-    var k=me.squad.length, sg=Math.max(2,diffOf(p).noise*1.5), w=0, c=0;
+    var k=me.squad.length+(off||0), sg=Math.max(2,diffOf(p).noise*1.5), w=0, c=0;
     if(g) e+=GOLD_PTS; q=deckPct(e);
     state.players.forEach(function(o,i){
       if(i===p||(teamsOn()&&teamOf(i)===teamOf(p))) return;
@@ -10191,8 +10469,8 @@ function botU(card,p){
   }
   q=deckPct(e)*10+(g?GOLD_STAR:0); u=q;
   if(m==='zayif') u+=.6*Math.min(q,4);
-  else if(card===state.cur.card&&card.c){
-    var h=me.squad.filter(function(s){return s.card.c===card.c}).length;
+  else if((card===state.cur.card||off)&&card.c){
+    var h=me.squad.filter(function(s){return s.card.c===card.c}).length+(off&&state.cur.card.c===card.c?1:0);
     u+=COMBO[Math.min(h+1,10)]-COMBO[Math.min(h,10)]+(h===1&&slots()-me.squad.length>1?.8:0);
   }
   return 3*u;
@@ -10223,8 +10501,8 @@ function cpuSay(p,kind,cid){
 }
 function cpuView(p){
   var Pl=state.players, me=Pl[p], d=diffOf(p), card=state.cur.card, S=slots();
-  var est=botU(card,p)+(card.ev==='cash'?cashBack()*botRate():0);
-  var fut=state.pool.slice(state.idx+1).map(function(c){return botU(c,p)}).sort(function(a,b){return b-a});
+  var m2=packN(), est=botU(card,p)+(card.ev==='cash'?cashBack()*botRate():0)+(m2>1?botU(state.cur.card2,p,1):0);
+  var fut=state.pool.slice(state.idx+m2).map(function(c){return botU(c,p)}).sort(function(a,b){return b-a});
   var mine=S-me.squad.length, theirs=0, obids=0;
   Pl.forEach(function(o,i){if(i!==p){theirs+=S-o.squad.length; obids+=o.bids||0}});
   var avail=Math.max(0,fut.length-theirs);
@@ -10232,20 +10510,17 @@ function cpuView(p){
   /* Rakipler neredeyse hiç teklif vermiyorsa (bekleme taktiği), Orta ve Zor bilgisayar
      da seçici oynar: kartları ucuza kapatmak yerine yalnızca iyilerini alır. */
   var seen=state.idx+1, passive=d.take<99&&seen>=6&&obids<=Math.floor(seen*0.1);
-  var pat=passive?1:d.pat, base=passive?0:BASE_PTS, ref=0;
+  var pat=passive?1:d.pat, base=passive?0:BASE_PTS*m2, ref=0;
   if(fut.length){
     var hi=clamp(theirs+mine-1,0,fut.length-1), mid=Math.floor((fut.length-1)/2);
     ref=fut[clamp(Math.round(mid+(hi-mid)*pat),0,fut.length-1)];
   }
-  return {est:est,fut:fut,mine:mine,scar:scar,ref:ref,base:base,value:est-(1-scar)*ref};
+  return {est:est,fut:fut,mine:mine,scar:scar,ref:ref,base:base,value:est-(1-scar)*ref*m2};
 }
 function cpuBid(p){
   var cur=state.cur, me=state.players[p], d=diffOf(p);
   if(cur.cpuMax[p]==null){
-    var v=cpuView(p);
-    var cap=v.mine<=2?me.budget:Math.floor(me.budget*BOT[gm()].cap/v.mine);
-    var m=Math.floor((v.value+v.base)/botRate())+(d.over+ri(-d.jit,d.jit))*moneyUnit();
-    cur.cpuMax[p]=clamp(m,0,Math.min(me.budget,cap));
+    cur.cpuMax[p]=cpuLimit(p,cpuView(p));
   }
   var now=cur.leader===null?cur.base:cur.bid, room=cur.cpuMax[p]-now, r=Math.random(), crowd=cur.inn.length>=3, j=d.jump||0, u=moneyUnit(), I=bidIncs(), a=0;
   /* Adımlar bütçeyle büyür: küçük (a), orta, büyük. */
@@ -10300,7 +10575,7 @@ function gameSkeleton(){
       '<div class="topbar-l"><span class="mini-brand">20 Dolar Kadro</span><span class="theme-chip">'+esc(state.themeName)+'</span><span class="mode-chip" title="'+esc(MODES[gm()].note)+'">'+modeLabel(gm())+'</span>'+seriesChip()+'<span id="netChip">'+netChipHTML()+'</span></div>'+
       '<div class="topbar-r"><span class="progress">Kart <b id="roundNo">1</b> · kalan <b id="poolLeft">'+(state.pool.length-1)+'</b></span>'+fsBtn()+soundBtn()+(netClient()?(NET.seat<0?'<button class="ghost" data-act="netPick">Koltuk seç</button>':'')+'<button class="ghost" data-act="netQuit">Odadan çık</button>':'<button class="ghost" id="quitBtn" data-act="quit">Menüye dön</button>')+'</div>'+
     '</header>'+
-    '<div class="board'+(n>2?' multi':'')+(slots()>5?' many':'')+'">'+
+    '<div class="board'+(n>2?' multi':'')+(slots()>5?' many':'')+(dutchOn()?' falling':'')+'">'+
       '<div class="pcol">'+L+'</div>'+
       '<main class="stage" id="stage">'+
         '<div class="strip'+(sc>=3?' tight':'')+'" id="strip" style="--sc:'+sc+'"></div>'+
@@ -10317,7 +10592,7 @@ function gameSkeleton(){
 function renderGame(){
   if(app.dataset.screen!=='game'){window.scrollTo(0,0);app.dataset.screen='game';app.innerHTML=gameSkeleton();quitArmed=false;panelSig={};prevBud={};fitMaxH=0}
   var cur=state.cur; if(!cur) return;
-  $('#roundNo').textContent=state.idx+1; $('#poolLeft').textContent=state.pool.length-state.idx-1;
+  var rn=Math.min(state.idx+1,state.pool.length); $('#roundNo').textContent=cur.card2?rn+'–'+(rn+1):rn; $('#poolLeft').textContent=Math.max(0,state.pool.length-state.idx-packN());
   renderPanels(); renderStrip(); renderCard(); renderBid(); renderCtrl();
   syncTurn();
   scheduleCpu();
@@ -10327,6 +10602,11 @@ function statusOf(i){
   var cur=state.cur, pl=state.players[i];
   if(!cur) return '';
   if(actor()===i) return 'act';
+  if(cur.phase==='swap') return cur.order.indexOf(i)<0?'':cur.picks[i]!=null?'ready':'';
+  if(cur.phase==='swapped') return '';
+  if(cur.phase!=='result'&&cur.locked&&cur.locked.indexOf(i)>=0) return 'lock';
+  if(cur.phase!=='result'&&cur.card2&&pl.squad.length+1===slots()) return 'room';
+  if(cur.phase==='dutch') return pl.squad.length>=slots()?'full':'';
   if(cur.phase==='sealed'||cur.phase==='sealing'){
     if(!cur.order||cur.order.indexOf(i)<0) return pl.squad.length>=slots()?'full':'';
     return cur.phase==='sealing'||pl.cpu||cur.sealed[i]!=null?'sealed':'';
@@ -10336,19 +10616,21 @@ function statusOf(i){
   if((cur.phase==='bidding'||cur.phase==='auto')&&cur.inn.indexOf(i)<0) return 'out';
   return '';
 }
-var STATUS_TXT={act:'Sırada',lead:'Önde',out:'Pas',full:'Dolu',sealed:'Zarf hazır'};
+var STATUS_TXT={act:'Sırada',lead:'Önde',out:'Pas',full:'Dolu',sealed:'Zarf hazır',lock:'Kilitli',room:'Tek slot',ready:'Hazır'};
 function statusChip(s){return s==='act'?'<span class="chip solid">Sırada</span>':s==='lead'?'<span class="chip">Önde</span>':s?'<span class="chip neutral">'+STATUS_TXT[s]+'</span>':''}
+/* Bu maçta açık olan jokerler (eski kayıtlarda yalnızca Dürbün ve Veto vardı). */
+function jkSet(k){var s=state.settings&&state.settings.jk; return s?!!s[k]:k==='peek'||k==='veto'}
 function jokerChips(pl){
   if(!jokersOn()||pl.cpu) return '';
   var j=pl.jokers||{};
-  return '<span class="jk'+(j.peek?'':' used')+'" title="Dürbün '+(j.peek?'duruyor':'kullanıldı')+'">D</span><span class="jk'+(j.veto?'':' used')+'" title="Veto '+(j.veto?'duruyor':'kullanıldı')+'">V</span>';
+  return JK_KEYS.filter(jkSet).map(function(k){return '<span class="jk'+(j[k]?'':' used')+'" title="'+JK[k].n+' '+(j[k]?'duruyor':'kullanıldı')+'">'+JK[k].k+'</span>'}).join('');
 }
 function slotsHTML(i){
   var pl=state.players[i], out='', k, s, pop, S=slots();
   for(k=0;k<S;k++){
     s=pl.squad[k];
     if(s){
-      pop=state.lastFilled&&state.lastFilled.p===i&&state.lastFilled.i===k;
+      pop=state.lastFilled&&state.lastFilled.p===i&&k>=state.lastFilled.i&&k<state.lastFilled.i+(state.lastFilled.m||1);
       out+='<li class="slot full'+(pop?' pop':'')+'"><span class="art-box">'+thumbHTML(s.card.n)+'</span><span class="slot-name" title="'+esc(s.card.n+(s.card.c?' · '+s.card.c:''))+'">'+(gm()==='duello'?'<b class="row-no">'+(k+1)+'.</b> ':'')+esc(s.card.n)+'</span><span class="slot-meta"><b class="slot-price">'+s.price+'$</b><span class="slot-pw" title="Güç gizli">'+LOCK+'</span></span></li>';
     }else{
       out+='<li class="slot empty">'+(gm()==='duello'?(k+1)+'. sıra boş':'Boş slot')+'</li>';
@@ -10362,12 +10644,12 @@ function renderPanels(){
   for(i=0;i<n;i++){
     var pl=state.players[i], st=statusOf(i), pop=state.lastFilled&&state.lastFilled.p===i?state.lastFilled.i:-1;
     var j=pl.jokers||{};
-    var sig=[pl.name,pl.av||'',pl.budget,pl.squad.map(function(s){return s.card.id+':'+s.price}).join(','),st,pop,jokersOn()&&!pl.cpu?(j.peek?1:0)+''+(j.veto?1:0):'',pl.diff].join('|');
+    var sig=[pl.name,pl.av||'',pl.budget,pl.squad.map(function(s){return s.card.id+':'+s.price}).join(','),st,pop,jokersOn()&&!pl.cpu?JK_KEYS.map(function(k){return j[k]?1:0}).join(''):'',pl.diff].join('|');
     if(panelSig[i]===sig) continue;
     var el=$('#pl'+i); if(!el) continue;
     panelSig[i]=sig;
     var chips=tmB(i)+(pl.cpu?'<span class="chip neutral">'+esc((DIFF[pl.diff]||DIFF.normal).label)+'</span>':'')+statusChip(st)+jokerChips(pl);
-    el.className='pl'+(st==='act'?' is-active':'')+(st==='out'?' is-out':'')+(pop>=0&&state.cur&&state.cur.phase==='result'?' won':'');
+    el.className='pl'+(st==='act'?' is-active':'')+(st==='out'||st==='lock'||st==='room'?' is-out':'')+(pop>=0&&state.cur&&state.cur.phase==='result'?' won':'');
     el.innerHTML='<div class="pl-head"><h2 class="pl-name">'+seatNo(i,pl.av)+esc(pl.name)+'</h2><div class="chips">'+chips+'</div></div>'+
       '<div class="budget"><b>'+pl.budget+'$</b><span>kalan bütçe</span></div>'+
       '<div class="bar" role="img" aria-label="Bütçe '+pl.budget+' / '+B+'"><i style="width:'+clamp(pl.budget/B*100,0,100)+'%"></i></div>'+
@@ -10385,7 +10667,7 @@ function renderPanels(){
 function renderStrip(){
   var S=slots(), el=$('#strip'), tight=el.classList.contains('tight');
   el.innerHTML=state.players.map(function(pl,i){
-    var st=statusOf(i), dots='', k, cls='pill'+(st==='act'?' on':'')+(st==='out'?' out':''), cu=state.cur;
+    var st=statusOf(i), dots='', k, cls='pill'+(st==='act'?' on':'')+(st==='out'||st==='lock'||st==='room'?' out':''), cu=state.cur;
     var rb=cu&&cu.phase==='result'&&cu.result&&cu.result.bids?cu.result.bids[i]:null, stx=rb!=null?(rb>0?'Zarf '+rb+'$':'Zarf boş'):(st?STATUS_TXT[st]:'');
     if(S>6) dots=pl.squad.length+'/'+S; else for(k=0;k<S;k++) dots+='<i'+(k<pl.squad.length?' class="on"':'')+'></i>';
     dots='<span class="sdots" role="img" aria-label="'+pl.squad.length+' / '+S+' slot">'+dots+'</span>';
@@ -10398,28 +10680,34 @@ function blindSvg(){
   return '<svg class="art" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="100" height="100" fill="#252a47"/><circle cx="50" cy="50" r="34" fill="none" stroke="rgba(255,255,255,.16)" stroke-width="5"/><path d="M38 40a12 12 0 1 1 18 10c-4 2.6-6 5-6 10" fill="none" stroke="#ffc94d" stroke-width="7" stroke-linecap="round"/><circle cx="50" cy="73" r="4.5" fill="#ffc94d"/></svg>';
 }
 function renderCard(){
-  var cur=state.cur, c=cur.card, cw=$('#cardWrap'), ev=evOf(c), blind=ev==='blind'&&cur.phase!=='result', cid=c.id+(blind?':b':'');
+  var cur=state.cur, c=cur.card, cw=$('#cardWrap'), ev=evOf(c), blind=ev==='blind'&&cur.phase!=='result', c2=cur.card2, cid=c.id+(blind?':b':'')+(c2?cur.phase==='result'?':p1':':p0':'');
+  if(c.id==='swap'){
+    if(cw.dataset.cid!==cid){cw.dataset.cid=cid; cw.innerHTML='<div class="card note enter"><div class="card-body"><h2 class="card-name">Son dokunuş</h2><p class="card-trait">Kadrolar tamam. Yer Değiştir jokeri duran oyuncular, güçler açılmadan önce kadrolarındaki iki kartın sırasını değiştirebilir. Seçimler birlikte uygulanır.</p></div></div>'}
+    return;
+  }
   if(cw.dataset.cid!==cid){
-    if(ev&&cw.dataset.cid!==c.id+':b') sfx('event');
+    if((ev&&cw.dataset.cid!==c.id+':b')||(c2&&cur.phase!=='result')) sfx('event');
+    var stay=cw.dataset.cid===c.id+':p0';
     cw.dataset.cid=cid;
     var g=blind?null:imgOf(c.n), fb=g?' data-fb="'+esc(c.n)+'" data-key="'+esc(g.key)+'"':'';
     var evTag=ev?'<span class="tag ev ev-'+ev+'">'+esc(EVENTS[ev].label)+'</span>':'';
     var pwTag=ev==='open'?'<span class="tag pw-open">'+(starMode()?'★ '+(c.st||1)+' · ':'')+'Güç '+c.p+'</span>':'<span class="tag hidden-pw">'+LOCK+' Güç gizli</span>';
-    cw.innerHTML='<div class="card enter'+(ev?' has-ev':'')+'"><div class="card-art'+(g?' has-img'+(g.logo?' logo':''):'')+'"><span class="art-box" style="width:100%;height:100%">'+(blind?blindSvg():artSvg(c.n))+'</span>'+
+    cw.innerHTML='<div class="card'+(stay?'':' enter')+(ev?' has-ev':'')+'"><div class="card-art'+(g?' has-img'+(g.logo?' logo':''):'')+'"><span class="art-box" style="width:100%;height:100%">'+(blind?blindSvg():artSvg(c.n))+'</span>'+
       (g?(g.logo?'':'<img class="ci-bg" src="'+esc(g.src)+'" alt="" aria-hidden="true"'+fb+'>')+'<img class="ci" src="'+esc(g.src)+'" alt="'+esc(c.n)+'"'+fb+'>':'')+
       (blind?'':'<button type="button" class="pic-btn" data-act="pic" data-n="'+esc(c.n)+'" aria-label="'+(g&&g.mine?'Bu kartın resmini değiştir':'Bu karta kendi resmini ekle')+'" title="'+(g&&g.mine?'Resmini değiştir':'Kendi resmini ekle')+'">'+CAM_ICON+'</button>')+'</div>'+
       '<div class="card-body"><h2 class="card-name">'+(blind?'Kör Kart':esc(c.n))+'</h2><p class="card-trait">'+(blind?'Kim olduğu satılınca belli olur.':esc(c.t))+'</p>'+
-      '<div class="meta">'+evTag+(c.c?'<span class="tag cat">'+esc(c.c)+'</span>':'')+pwTag+'<span class="peek-slot"></span></div>'+
+      '<div class="meta">'+(c2?'<span class="tag ev">Paket: 2 kart</span>':'')+evTag+(c.c?'<span class="tag cat">'+esc(c.c)+'</span>':'')+pwTag+'<span class="peek-slot"></span></div>'+
+      (c2?packHTML(cur.phase==='result')+(cur.phase==='result'?'':'<p class="ev-note">İki kart birlikte satılır; alan iki slotunu doldurur.</p>'):'')+
       (ev?'<p class="ev-note">'+esc(evNote(ev))+'</p>':'')+
       (!blind&&c.i?'<p class="card-info"><b>'+esc(state.infoLabel||'Bilgi')+'</b>'+esc(c.i)+'</p>':'')+(g?creditHTML(g):'')+'</div>'+
       '<div class="stamp" aria-hidden="true"></div></div>';
   }
   var ps=cw.querySelector('.peek-slot'), me=netClient()?NET.seat:singleHuman(), r=me>=0&&cur.peeks&&cur.peeks[me];
-  if(ps) ps.innerHTML=r?'<span class="tag peek">Dürbün: '+peekTxt(r)+'</span>':'';
+  if(ps) ps.innerHTML=r?'<span class="tag peek">Dürbün'+(c2?' (kapalı kart)':'')+': '+peekTxt(r)+'</span>':'';
   var stamp=cw.querySelector('.stamp');
   if(cur.phase==='result'&&cur.result){
     var rs=cur.result;
-    stamp.textContent=rs.kind==='sold'?'SATILDI':rs.veto!=null?'VETO':'ELENDİ';
+    stamp.textContent=rs.why==='steal'?'ÇALINDI':rs.kind==='sold'?'SATILDI':rs.veto!=null?'VETO':'ELENDİ';
     stamp.setAttribute('style',rs.kind==='sold'?pv(rs.winner):rs.veto!=null?pv(rs.veto):'--c:var(--muted)');
     stamp.classList.add('show');
   }else{
@@ -10429,20 +10717,26 @@ function renderCard(){
 function renderBid(){
   var cur=state.cur, Pl=state.players, bw=$('#bidWrap');
   var lead=cur.leader!==null
-    ?'<span class="chip" style="'+pv(cur.leader)+'">Önde: '+esc(Pl[cur.leader].name)+'</span>'
+    ?'<span class="chip" style="'+pv(cur.leader)+'">'+(cur.result&&cur.result.why==='steal'?'Çalan':cur.result&&cur.result.why==='dutch'?'Alan':'Önde')+': '+esc(Pl[cur.leader].name)+'</span>'
     :'<span class="chip neutral">'+(cur.phase==='offer'?'Teklif bekliyor':'Henüz teklif yok')+'</span>';
+  if(cur.card.id==='swap'){bw.innerHTML=''; bw.dataset.bid='swap'; return}
+  if(cur.phase==='dutch'){
+    var dl=cur.lv.length-1, dk=cur.card.id+':d'+cur.li;
+    if(bw.dataset.bid!==dk) bw.innerHTML='<div class="bidbox"><div style="flex:1"><div class="bid-label">'+(cur.li>=dl?'Son şans':'Fiyat düşüyor')+'</div><span class="chip neutral">İlk basan alır</span><div class="dfall" aria-hidden="true"><i style="width:'+Math.round((dl-cur.li)/Math.max(1,dl)*100)+'%"></i></div></div><div class="bid-num'+(cur.li?' fall':'')+'" id="bidNum">'+cur.bid+'$</div></div>';
+    bw.dataset.bid=dk; bw.dataset.bc=cur.card.id; bw.dataset.bv=cur.bid; return;
+  }
   if(cur.phase==='sealed'||cur.phase==='sealing'){
     var done=cur.order.filter(function(q){return cur.phase==='sealing'||Pl[q].cpu||cur.sealed[q]!=null}).length;
     bw.innerHTML='<div class="bidbox"><div><div class="bid-label">Kapalı zarf</div><span class="chip neutral">Zarflar: '+done+' / '+cur.order.length+' hazır</span></div><div class="bid-num" id="bidNum">?</div></div>';
     bw.dataset.bid=cur.card.id+':s'; return;
   }
   var key=cur.card.id+':'+cur.bid, changed=bw.dataset.bid!==undefined&&bw.dataset.bid!==key, pbid=bw.dataset.bc===String(cur.card.id)?+bw.dataset.bv:NaN;
-  bw.innerHTML='<div class="bidbox"><div><div class="bid-label">'+(cur.result&&cur.result.bids?'En yüksek zarf':'Güncel teklif')+'</div>'+lead+'</div><div class="bid-num" id="bidNum">'+cur.bid+'$</div></div>';
+  bw.innerHTML='<div class="bidbox"><div><div class="bid-label">'+(cur.result&&cur.result.why==='steal'?'Çalma bedeli':cur.result&&cur.result.bids?'En yüksek zarf':cur.result&&cur.result.why==='dutch'?'Satış fiyatı':'Güncel teklif')+'</div>'+lead+'</div><div class="bid-num" id="bidNum">'+cur.bid+'$</div></div>';
   bw.dataset.bid=key; bw.dataset.bc=cur.card.id; bw.dataset.bv=cur.bid;
   if(changed){
     $('#bidNum').classList.add('bump');
     var lc=bw.querySelector('.chip'); if(lc) lc.classList.add('pop-in');
-    if(cur.bid>pbid&&fxOn()) bw.firstChild.insertAdjacentHTML('beforeend','<span class="bid-fx" aria-hidden="true"'+(cur.leader!==null?' style="'+pv(cur.leader)+'"':'')+'>+'+(cur.bid-pbid)+'$</span>');
+    if(cur.bid>pbid&&!dutchOn()&&fxOn()) bw.firstChild.insertAdjacentHTML('beforeend','<span class="bid-fx" aria-hidden="true"'+(cur.leader!==null?' style="'+pv(cur.leader)+'"':'')+'>+'+(cur.bid-pbid)+'$</span>');
   }
 }
 function turnLine(p){
@@ -10458,24 +10752,28 @@ function bidsHTML(r){
 }
 function bannerHTML(){
   var cur=state.cur, Pl=state.players, r=cur.result, ev=evOf(cur.card);
-  var pre=ev==='blind'?'Kör kart açıldı: '+cur.card.n+'. ':'';
+  var pre=ev==='blind'?'Kör kart açıldı: '+cur.card.n+'. ':cur.card2?'Kapalı kart: '+cur.card2.n+'. ':'';
   if(r.kind==='sold'){
     var w=Pl[r.winner], sub;
-    if(r.why==='sealed') sub='En yüksek zarf.'+(r.tied?' Eşitliği sıra önceliği bozdu.':'');
+    if(r.why==='steal') sub=Pl[r.from].name+' oyuncusundan çalındı, parası geri verildi.';
+    else if(r.why==='dutch') sub='İlk basan oldu.';
+    else if(r.why==='lock'||(r.why==='budget'&&cur.locked&&!(r.drop&&r.drop.length))) sub=nameList(cur.locked)+' kilitliydi.';
+    else if(r.why==='sealed') sub='En yüksek zarf.'+(r.tied?' Eşitliği sıra önceliği bozdu.':'');
     else if(r.why==='pass') sub=(r.by!=null?Pl[r.by].name:N()===2?Pl[1-r.winner].name:'Son rakip')+' pas geçti.';
     else if(r.why==='budget') sub=(r.drop&&r.drop.length?nameList(r.drop):N()===2?Pl[1-r.winner].name:'Diğerleri')+' teklifi artıramadı.';
     else sub='Ücretsiz alındı.';
     var extra=(r.back?' · <b>'+r.back+'$</b> iade':'')+(ev==='gold'?' · <b>'+goldTxt()+'</b>':'');
-    return '<div class="ctrl banner" style="'+pv(r.winner)+'"><div class="banner-t">'+esc(w.name)+' aldı!</div><div class="banner-s">'+(r.price?'<b>'+r.price+'$</b> ödendi':'<b>Ücretsiz</b>')+extra+' · '+esc(pre+sub)+'</div>'+bidsHTML(r)+'</div>';
+    return '<div class="ctrl banner" style="'+pv(r.winner)+'"><div class="banner-t">'+esc(w.name)+(r.why==='steal'?' çaldı!':' aldı!')+'</div><div class="banner-s">'+(r.price?'<b>'+r.price+'$</b> ödendi':'<b>Ücretsiz</b>')+extra+' · '+esc(pre+sub)+'</div>'+bidsHTML(r)+stealHTML()+'</div>';
   }
   if(r.veto!=null) return '<div class="ctrl banner" style="'+pv(r.veto)+'"><div class="banner-t">Veto!</div><div class="banner-s">'+esc(pre+r.reason)+'</div></div>';
-  return '<div class="ctrl banner neutral"><div class="banner-t">Kart elendi</div><div class="banner-s">'+esc(pre+(r.reason||'Kimse almadı.'))+'</div>'+bidsHTML(r)+'</div>';
+  return '<div class="ctrl banner neutral"><div class="banner-t">'+(cur.card2?'Paket':'Kart')+' elendi</div><div class="banner-s">'+esc(pre+(r.reason||'Kimse almadı.'))+'</div>'+bidsHTML(r)+'</div>';
 }
 function kbd(k){return '<span class="kbd" aria-hidden="true">'+k+'</span>'}
 function jokerBtns(p,offer){
   var cur=state.cur, h='';
-  if(canPeek(p)&&!cur.peeks[p]) h+='<button class="btn jk-btn" data-act="peek" aria-keyshortcuts="D">'+kbd('D')+'Dürbün<small>'+(starMode()?'yıldızı':'gücü')+' aralıkta gör</small></button>';
-  if(!offer&&canVeto(p)) h+='<button class="btn jk-btn" data-act="veto" aria-keyshortcuts="V">'+kbd('V')+'Veto<small>kartı ele</small></button>';
+  if(canPeek(p)&&!cur.peeks[p]) h+='<button class="btn jk-btn" data-act="peek"'+jkAttr(p)+' aria-keyshortcuts="D">'+kbd('D')+'Dürbün<small>'+(cur.card2?'kapalı kartın ':'')+(starMode()?'yıldızı':'gücü')+(cur.card2?'':' aralıkta gör')+'</small></button>';
+  if(!offer&&canVeto(p)) h+='<button class="btn jk-btn" data-act="veto"'+jkAttr(p)+' aria-keyshortcuts="V">'+kbd('V')+'Veto<small>'+(cur.card2?'paketi':'kartı')+' ele</small></button>';
+  if(!offer) h+=lockBtn(p);
   return h;
 }
 function notesHTML(){
@@ -10488,6 +10786,12 @@ function undoHTML(){
 }
 function renderCtrl(){
   var cur=state.cur, Pl=state.players, cw=$('#ctrlWrap'), html='', cp=cpuTurn(), n=N(), nw=-1, cv='';
+  if(cur.phase==='dutch'){
+    var dL=dutchSeats(), sig=dutchSig(dL);
+    if(cw.dataset.ds!==sig){cw.dataset.ds=sig; cw.innerHTML=dutchHTML(dL)}
+    dutchPaint(cw,dL); NET.remShown=-1; applyGuard(); return;
+  }
+  cw.dataset.ds='';
   if(cp>=0){
     html='<div class="ctrl" style="'+pv(cp)+'">'+turnLine(cp)+
       '<div class="thinking"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span>'+esc(Pl[cp].name)+' düşünüyor…</span></div>'+
@@ -10507,7 +10811,7 @@ function renderCtrl(){
       (rest.length?'<small>bu karttan çekilirsin</small>':'<small>kartı '+esc(Pl[cur.leader].name)+' alır ('+cur.bid+'$)</small>');
     var jk=jokerBtns(p,false);
     html='<div class="ctrl" style="'+pv(p)+'">'+turnLine(p)+'<div class="raises" style="--rn:'+IN.length+'">'+incs+'</div>'+
-      '<div class="passrow"><button class="btn pass" data-act="pass" aria-keyshortcuts="P">'+kbd('P')+'Pas Geç'+passSmall+'</button>'+jk+'</div>'+
+      '<div class="passrow"><button class="btn pass" data-act="pass" aria-keyshortcuts="P">'+kbd('P')+'Pas Geç'+passSmall+'</button>'+jk+'</div>'+lockPick(p)+
       '<p class="msg">'+esc(cur.msg||'Teklif ver ya da pas geç.')+'</p>'+modeHint(p)+notesHTML()+'</div>';
   }else if(cur.phase==='offer'){
     var q=cur.offerTo, why, solo=cur.offerKind==='solo', sf=solo?skipFee(q):0, canSkip=!solo||Pl[q].budget>=sf;
@@ -10516,10 +10820,10 @@ function renderCtrl(){
         ?'Kart açık artırmasız, ücretsiz teklif ediliyor. Geçersen '+sf+'$ geçiş ücreti ödersin; her geçişte ücret '+moneyUnit()+'$ artar.'
         :'Geçiş ücreti '+sf+'$, bütçen yetmiyor: gelen kartı almak zorundasın.');
     }else{
-      why=(cur.emptySeal?'Bütün zarflar boş çıktı; sıra önceliği sende.':n===2?Pl[1-q].name+' pas geçti.':'Diğer herkes pas geçti.')+' Kart sana ücretsiz teklif ediliyor.';
+      why=(cur.emptySeal?'Bütün zarflar boş çıktı; sıra önceliği sende.':n===2?Pl[1-q].name+' pas geçti.':'Diğer herkes pas geçti.')+' '+(cur.card2?'Paket':'Kart')+' sana ücretsiz teklif ediliyor.';
     }
     var jo=jokerBtns(q,true);
-    html='<div class="ctrl" style="'+pv(q)+'">'+turnLine(q)+'<p class="why">'+esc(why)+'</p><div class="duo"><button class="btn raise" data-act="take" aria-keyshortcuts="A">'+kbd('A')+'Kartı al<small>ücretsiz</small></button><button class="btn pass" data-act="skip" aria-keyshortcuts="G"'+(canSkip?'':' disabled')+'>'+kbd('G')+'Geç<small>'+(solo?sf+'$ geçiş ücreti':'kart elenir')+'</small></button></div>'+
+    html='<div class="ctrl" style="'+pv(q)+'">'+turnLine(q)+'<p class="why">'+esc(why)+'</p><div class="duo"><button class="btn raise" data-act="take" aria-keyshortcuts="A">'+kbd('A')+(cur.card2?'Paketi':'Kartı')+' al<small>ücretsiz</small></button><button class="btn pass" data-act="skip" aria-keyshortcuts="G"'+(canSkip?'':' disabled')+'>'+kbd('G')+'Geç<small>'+(solo?sf+'$ geçiş ücreti':'kart elenir')+'</small></button></div>'+
       (jo?'<div class="passrow">'+jo+'</div>':'')+modeHint(q)+notesHTML()+'</div>';
   }else if(cur.phase==='sealed'){
     var sp=netClient()?NET.seat:cur.turn, spl=Pl[sp], skey=cur.card.id+':'+sp;
@@ -10529,15 +10833,21 @@ function renderCtrl(){
         '<button class="btn raise" data-act="sealOpen" aria-keyshortcuts="Enter">'+kbd('↵')+'Hazırım<small>teklifimi yazacağım</small></button>'+notesHTML()+'</div>';
     }else{
       var mx=spl.budget, SB=startBudget(), base=SB<=30?[0,1,2,3,5,8]:SB<=60?[0,2,5,10,15,20]:SB<=125?[0,5,10,20,30,50]:[0,10,20,40,60,100], chips=base.filter(function(v){return v<=mx}); if(mx>0&&chips.indexOf(mx)<0) chips.push(mx);
-      sealVal=clamp(sealVal,0,mx);
+      /* Kilidi kullanan karta en az 1$ öder. */
+      var mn=cur.lockBy&&cur.lockBy[sp]?Math.min(1,mx):0; if(mn){chips=chips.filter(function(v){return v>0}); if(chips.indexOf(1)<0) chips.unshift(1)}
+      sealVal=clamp(sealVal,mn,mx);
       html='<div class="ctrl seal" style="'+pv(sp)+'">'+turnLine(sp)+
-        '<div class="seal-row"><button class="btn pass seal-step" data-act="sealAdj" data-d="-1" aria-label="Teklifi azalt"'+(sealVal<=0?' disabled':'')+'>−</button>'+
+        '<div class="seal-row"><button class="btn pass seal-step" data-act="sealAdj" data-d="-1" aria-label="Teklifi azalt"'+(sealVal<=mn?' disabled':'')+'>−</button>'+
         '<div class="seal-num" id="sealNum">'+(sealVal>0?sealVal+'$':'Boş')+'</div>'+
         '<button class="btn pass seal-step" data-act="sealAdj" data-d="1" aria-label="Teklifi artır"'+(sealVal>=mx?' disabled':'')+'>+</button></div>'+
-        '<div class="seal-chips">'+chips.map(function(v){return '<button type="button" class="ghost'+(v===sealVal?' on':'')+'" data-act="sealSet" data-v="'+v+'">'+(v===0?'Boş':base.indexOf(v)<0?'Hepsi '+v+'$':v+'$')+'</button>'}).join('')+'</div>'+
-        '<div class="passrow"><button class="btn raise seal-go" data-act="seal" aria-keyshortcuts="Enter">'+kbd('↵')+'Zarfı kapat<small>'+(sealVal>0?sealVal+'$ teklif':'bu karta teklif yok')+'</small></button>'+(sp===cur.turn?jokerBtns(sp,false):'')+'</div>'+
+        '<div class="seal-chips">'+chips.map(function(v){return '<button type="button" class="ghost'+(v===sealVal?' on':'')+'" data-act="sealSet" data-v="'+v+'">'+(v===0?'Boş':v===mx&&base.indexOf(v)<0?'Hepsi '+v+'$':v+'$')+'</button>'}).join('')+'</div>'+
+        '<div class="passrow"><button class="btn raise seal-go" data-act="seal" aria-keyshortcuts="Enter">'+kbd('↵')+'Zarfı kapat<small>'+(sealVal>0?sealVal+'$ teklif':'bu karta teklif yok')+'</small></button>'+(sp===cur.turn?jokerBtns(sp,false):'')+'</div>'+(sp===cur.turn?lockPick(sp):'')+
         '<p class="msg">Teklifin gizli kalır, zarflar birlikte açılır. En yüksek teklif kartı alır ve yazdığını öder.</p>'+modeHint(sp)+notesHTML()+'</div>';
     }
+  }else if(cur.phase==='swap'){
+    html=swapHTML(netClient()?NET.seat:cur.turn);
+  }else if(cur.phase==='swapped'){
+    html='<div class="ctrl banner neutral"><div class="banner-t">Son dokunuşlar</div><div class="banner-s">'+(cur.notes.length?cur.notes.map(esc).join('<br>'):'Kimse kadrosunu değiştirmedi.')+'</div></div>';
   }else if(cur.phase==='sealing'){
     html='<div class="ctrl"><div class="thinking"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span>Zarflar açılıyor…</span></div><p class="msg">'+esc(cur.msg||'')+'</p></div>';
   }else if(cur.phase==='auto'){
@@ -10549,6 +10859,78 @@ function renderCtrl(){
   NET.remShown=nw;
   applyGuard();
   drawTurn();
+}
+
+/* ---------- yeni jokerlerin ve düşen fiyatın ekranı ---------- */
+function jkAttr(p){return state.cur.phase==='dutch'?' data-p="'+p+'"':''}
+/* Kilit: tek rakip varsa düğme doğrudan çalışır, çoksa önce rakip seçilir. */
+function lockBtn(p,mini){
+  if(!canLock(p)) return '';
+  var L=lockTargets(p), one=L.length===1, open=lockOpen===state.cur.card.id+':'+p;
+  var at='data-act="'+(one?'lock" data-t="'+L[0]:'lockOpen" data-lp="'+p)+'"'+jkAttr(p)+' aria-keyshortcuts="K"'+(one?'':' aria-expanded="'+open+'"');
+  if(mini) return '<button type="button" class="ghost" '+at+' aria-label="Kilit: bir rakibi bu karttan çıkar" title="Kilit">K</button>';
+  return '<button class="btn jk-btn" '+at+'>'+kbd('K')+'Kilit<small>'+(one?esc(state.players[L[0]].name)+' çıksın':'bir rakibi çıkar')+(state.cur.phase==='bidding'?', +'+bidIncs()[0]+'$':'')+'</small></button>';
+}
+function lockPick(p){
+  if(lockOpen!==state.cur.card.id+':'+p||!canLock(p)) return '';
+  return '<div class="lockpick"><span>Hangi rakip bu karttan çıksın?</span>'+lockTargets(p).map(function(i){
+    return '<button type="button" class="ghost" data-act="lock" data-t="'+i+'"'+jkAttr(p)+' style="'+pv(i)+'">'+esc(state.players[i].name)+'</button>'}).join('')+'</div>';
+}
+function stealHTML(){
+  var L=stealers().filter(function(i){return netClient()?i===NET.seat:!netRemote(i)}); if(!L.length) return '';
+  var c=stealCost(state.cur.result);
+  return '<div class="steal-row">'+L.map(function(i){
+    return '<button class="btn steal" data-act="steal" data-p="'+i+'" aria-keyshortcuts="C" style="'+pv(i)+'">'+(L.length===1?kbd('Ç'):'')+'Çal · '+c+'$<small>'+esc(state.players[i].name)+'</small></button>'}).join('')+
+    '<div class="stbar" aria-hidden="true"><i></i></div></div>';
+}
+/* Fiyat her inişte düğmeler yeniden çizilmez, yalnızca yazıları değişir: tam o anda basılan dokunuş kaybolmasın. */
+function dutchSig(L){
+  var cur=state.cur;
+  return [cur.card.id,L.join('.'),cur.inn.join('.'),cur.notes.length,cur.msg,lockOpen,L.map(function(i){
+    var j=state.players[i].jokers||{}; return [j.peek?1:0,j.veto?1:0,canLock(i)?1:0,cur.peeks[i]?1:0].join('')}).join('.')].join('|');
+}
+function dutchPaint(cw,L){
+  L.forEach(function(p){
+    var b=cw.querySelector('.dbuy[data-p="'+p+'"]'), v=dutchPrice(p); if(!b) return;
+    b.disabled=state.players[p].budget<v; b.dataset.v=v;
+    b.querySelector('.dpr').textContent=v?v+'$':'Bedava';
+  });
+}
+function dutchHTML(L){
+  var cur=state.cur, Pl=state.players, one=L.length===1, why;
+  if(!L.length){
+    if(!netClient()) why='Fiyat düşüyor. Telefonlardan ilk basan alır.';
+    else if(NET.seat<0) why='Fiyat düşüyor; ilk basan alır.';
+    else if(cur.locked&&cur.locked.indexOf(NET.seat)>=0) why='Bu kartta kilitlendin; sıradaki kartta yeniden oyundasın.';
+    else why='Kadronda yeterli boş slot yok; bu kartta bekliyorsun.';
+    return '<div class="ctrl"><p class="why">'+why+'</p>'+notesHTML()+'</div>';
+  }
+  var cells=L.map(function(p){
+    var pl=Pl[p], jk='';
+    if(!one){
+      if(canPeek(p)&&!cur.peeks[p]) jk+='<button type="button" class="ghost" data-act="peek" data-p="'+p+'" aria-label="Dürbün" title="Dürbün">D</button>';
+      if(canVeto(p)) jk+='<button type="button" class="ghost" data-act="veto" data-p="'+p+'" aria-label="Veto: kartı ele" title="Veto">V</button>';
+      jk+=lockBtn(p,true); if(jk) jk='<div class="djk">'+jk+'</div>';
+    }else{jk=jokerBtns(p,false); if(jk) jk='<div class="passrow">'+jk+'</div>'}
+    return '<div class="dcell" style="'+pv(p)+'"><button class="btn dbuy" data-act="buy" data-p="'+p+'" aria-keyshortcuts="'+(one?'A':p+1)+'">'+kbd(one?'A':p+1)+'<span>AL</span><span class="dpr"></span><small>'+esc(pl.name)+' · '+pl.budget+'$ var</small></button>'+jk+'</div>';
+  }).join('');
+  return '<div class="ctrl" aria-live="off"'+(one?' style="'+pv(L[0])+'"':'')+'><div class="dutch'+(L.length>2?' many':'')+'" style="--dn:'+(L.length>4?3:L.length===4?2:L.length)+'">'+cells+'</div>'+
+    L.map(function(p){var x=lockPick(p); return x&&!one?'<p class="msg"><b>'+esc(Pl[p].name)+'</b></p>'+x:x}).join('')+
+    '<p class="msg">'+esc(cur.msg||'Fiyat düşüyor; ilk basan '+(cur.card2?'paketi':'kartı')+' o fiyata alır.')+'</p>'+(one?modeHint(L[0]):'')+notesHTML()+'</div>';
+}
+function swapHTML(p){
+  var pl=state.players[p], k='swap:'+p, r;
+  if(swapKey!==k){swapKey=k; swapSel=[]}
+  r=swapSel.length===2?swapSel.slice().sort(function(a,b){return a-b}):null;
+  return '<div class="ctrl" style="'+pv(p)+'">'+turnLine(p)+'<p class="why">Sırasını değiştirmek istediğin iki kartı seç ya da kadronu böyle bırak.</p>'+
+    '<div class="swl">'+pl.squad.map(function(s,i){
+      var on=swapSel.indexOf(i)>=0;
+      return '<button type="button" class="ghost'+(on?' on':'')+'" data-act="swTap" data-i="'+i+'" aria-pressed="'+on+'"><span class="art-box">'+thumbHTML(s.card.n)+'</span><span>'+(i+1)+'. '+esc(s.card.n)+'</span></button>'}).join('')+'</div>'+
+    '<div class="duo"><button class="btn raise" data-act="swDo"'+(r?'':' disabled')+'>Yerlerini değiştir<small>'+(r?(r[0]+1)+'. ↔ '+(r[1]+1)+'. sıra':'iki kart seç')+'</small></button><button class="btn pass" data-act="swNo">Böyle kalsın</button></div></div>';
+}
+function packHTML(open){
+  var c=state.cur.card2;
+  return '<div class="pack"><span class="art-box">'+(open?thumbHTML(c.n):blindSvg())+'</span><div><b>'+(open?esc(c.n):'+ Kapalı kart')+'</b><small>'+(open?esc(c.t||''):(c.c?'Kategorisi: '+esc(c.c)+'. ':'')+'Adı satılınca açılır.')+'</small></div></div>';
 }
 
 /* ---------- sonuç ekranı ---------- */
@@ -10651,7 +11033,7 @@ function modeHint(p){
     var rv=state.players.map(function(o,i){
       return i===p||!o.squad[k]||(teamsOn()&&teamOf(i)===teamOf(p))?'':esc(o.name)+' – <b>'+esc(o.squad[k].card.n)+'</b>';
     }).filter(Boolean);
-    t='Alırsan <b>'+(k+1)+'. sırana</b> girer. '+(rv.length?'Karşısında: '+rv.join(', ')+'.':'Rakiplerin bu sırası henüz boş.');
+    t=(state.cur.card2?'Alırsan <b>'+(k+1)+'. ve '+(k+2)+'. sırana</b> girer. ':'Alırsan <b>'+(k+1)+'. sırana</b> girer. ')+(rv.length?'Karşısında: '+rv.join(', ')+'.':'Rakiplerin bu sırası henüz boş.');
   }else if(m==='yildiz'&&c.c){
     var n=pl.squad.filter(function(s){return s.card.c===c.c}).length;
     if(n) t='Kadronda <b>'+esc(c.c)+'</b> kategorisinden '+n+' kart var; bunu alırsan uyum puanın '+(COMBO[Math.min(n+1,10)]-COMBO[Math.min(n,10)])+' artar.';
@@ -10876,14 +11258,14 @@ function summaryHTML(){
   var per=Pl.map(function(pl,i){
     var spent=pl.squad.reduce(function(a,s){return a+s.price},0)+(pl.fees||0), top=null;
     pl.squad.forEach(function(s){if(!top||s.card.p>top.card.p) top=s});
-    var jk=pl.cpu||!jokersOn()?'—':(pl.used&&pl.used.length?pl.used.map(function(u){return u==='peek'?'Dürbün':'Veto'}).join(', '):'kullanmadı');
+    var jk=pl.cpu||!jokersOn()?'—':(pl.used&&pl.used.length?pl.used.map(function(u){return JK[u]?JK[u].n:u}).join(', '):'kullanmadı');
     return '<tr><td>'+who(i)+'</td><td class="num">'+spent+'$</td><td>'+(top?esc(top.card.n)+' <span class="dim">('+top.card.p+')</span>':'—')+'</td><td>'+jk+'</td></tr>';
   }).join('');
   var rows=L.map(function(e,i){
-    var res=e.kind==='sold'?who(e.w):e.veto!=null?'<span class="dim">Elendi · </span>'+who(e.veto)+'<span class="dim"> veto</span>':
+    var res=e.kind==='sold'?who(e.w)+(e.from!=null?'<span class="dim"> çaldı · önceki sahibi </span>'+who(e.from):''):e.veto!=null?'<span class="dim">Elendi · </span>'+who(e.veto)+'<span class="dim"> veto</span>':
       (e.fee?'<span class="dim">Elendi · </span>'+who(e.payer)+'<span class="dim"> geçti</span>':'<span class="dim">Elendi</span>');
     var price=e.kind==='sold'?(e.price?e.price+'$':'ücretsiz'):(e.fee?e.fee+'$ ücret':'—');
-    return '<tr><td class="num dim">'+(i+1)+'</td><td>'+esc(e.n)+(e.c?'<span class="h-cat">'+esc(e.c)+'</span>':'')+(e.ev&&EVENTS[e.ev]?'<span class="h-cat">'+esc(EVENTS[e.ev].label)+'</span>':'')+'</td><td>'+res+'</td><td class="num">'+price+'</td>'+
+    return '<tr><td class="num dim">'+(i+1)+'</td><td>'+esc(e.n)+(e.c?'<span class="h-cat">'+esc(e.c)+'</span>':'')+(e.ev&&EVENTS[e.ev]?'<span class="h-cat">'+esc(EVENTS[e.ev].label)+'</span>':'')+(e.pk?'<span class="h-cat">Paket</span>':'')+'</td><td>'+res+'</td><td class="num">'+price+'</td>'+
       (cpu?'<td class="num dim">'+esc(estText(e.e))+'</td>':'')+'<td class="num"><b>'+e.p+'</b></td></tr>';
   }).join('');
   var head='<tr><th class="num">#</th><th>Kart</th><th>Sonuç</th><th class="num">Fiyat</th>'+(cpu?'<th class="num" title="Bilgisayarın tahmin ettiği güç">Tahmin</th>':'')+'<th class="num">Güç</th></tr>';
@@ -11065,6 +11447,7 @@ function titlesOf(){
   function most(vals){var i=uniq(vals,1); return i>=0&&vals[i]>=Math.max.apply(null,vals)?i:-1}
   var spent=Pl.map(function(pl){return pl.squad.reduce(function(a,s){return a+s.price},0)+(pl.fees||0)});
   var free=Pl.map(function(pl){return pl.squad.filter(function(s){return !s.price}).length});
+  L.some(function(e){return e.from!=null&&Pl[e.w]&&Pl[e.from]&&give(e.w,'Kart Hırsızı',e.n+' kartını '+Pl[e.from].name+' oyuncusundan çaldı')});
   var star=null; sold.forEach(function(d){if(!star||d.e.p>star.e.p) star=d});
   if(star) give(star.e.w,'Yıldız Avcısı','maçın en güçlü kartı: '+star.e.n+' ('+star.e.p+')');
   sold.slice().sort(function(a,b){return b.v-a.v}).slice(0,3).some(function(d){
@@ -11078,7 +11461,7 @@ function titlesOf(){
   i=uniq(Pl.map(function(p){return p.bids||0}),4); if(i>=0) give(i,'Artırma Canavarı',Pl[i].bids+' kez teklif verdi');
   i=uniq(free,2); if(i>=0) give(i,'Beleşçi',free[i]+' kartı bedavaya aldı');
   i=most(Pl.map(function(p){return p.fees||0})); if(i>=0) give(i,'Geçiş Ücreti Kralı',Pl[i].fees+'$ geçiş ücreti ödedi');
-  i=uniq(Pl.map(function(p){return p.used?p.used.length:0}),2); if(i>=0) give(i,'Joker Ustası','iki jokerini de kullandı');
+  i=uniq(Pl.map(function(p){return p.used?p.used.length:0}),2); if(i>=0) give(i,'Joker Ustası',Pl[i].used.length+' joker kullandı');
   i=uniq(Pl.map(function(p){return -(p.bids||0)}),-2); if(i>=0) give(i,'Sessiz Derinden',(Pl[i].bids||0)+' teklifle idare etti');
   /* Kimseyle yarışmayan unvanlar: yukarıdakilerden pay alamayanlara. */
   Pl.forEach(function(pl,k){
@@ -11295,13 +11678,16 @@ app.addEventListener('change',function(e){
   }else if(t.name==='timer'){
     s.timer=+t.value; updateSetupSum();
   }else if(t.name==='auction'){
-    s.auction=t.value==='sealed'?'sealed':'open'; refreshSeats();
+    s.auction=AUCTIONS.indexOf(t.value)>=0?t.value:'open'; refreshSeats();
   }else if(t.name==='events'){
     s.events=t.value==='1';
   }else if(t.name==='teams'){
     s.teams=t.value==='1'; refreshSeats();
-  }else if(t.name==='jokers'){
-    s.jokers=t.value==='1';
+  }else if(t.name==='jk'){
+    if(JK[t.value]) s.jk[t.value]=!!t.checked;
+    s.jokers=JK_KEYS.some(function(k){return s.jk[k]});
+  }else if(t.name==='packs'){
+    s.packs=t.value==='1';
   }else if(t.name==='goal'){
     s.goal=[2,3,5].indexOf(+t.value)>=0?+t.value:0;
   }else if(t.name==='voice'){
@@ -11321,8 +11707,9 @@ app.addEventListener('click',function(e){
   if(!b||b.disabled) return;
   var act=b.dataset.act, s=state.setup;
   if(netClient()&&netClientClick(act,b)) return;
-  if(/^(raise|pass|take|skip|veto|peek|seal|sealOpen|sealAdj|sealSet)$/.test(act)&&(cpuTurn()>=0||Date.now()<guardUntil||paused>0)) return;
-  if(/^(raise|pass|take|skip|veto|peek|seal|sealOpen)$/.test(act)&&netWaitSeat()>=0) return;
+  if(/^(raise|pass|take|skip|veto|peek|seal|sealOpen|sealAdj|sealSet|buy|lock|lockOpen|steal|swTap|swDo|swNo)$/.test(act)&&(cpuTurn()>=0||Date.now()<guardUntil||paused>0)) return;
+  if(/^(raise|pass|take|skip|veto|peek|seal|sealOpen|lock|swDo|swNo)$/.test(act)&&netWaitSeat()>=0) return;
+  var bp=b.dataset.p!=null?+b.dataset.p:actor(), du=!!state.cur&&state.cur.phase==='dutch';
   if(/^seal/.test(act)&&!(state.cur&&state.cur.phase==='sealed'&&state.cur.turn!=null)) return;
   switch(act){
     case 'start': startGame(); break;
@@ -11342,8 +11729,22 @@ app.addEventListener('click',function(e){
     case 'pass': humanAct('pas',doPass); break;
     case 'take': humanAct('kartı aldı',doTake); break;
     case 'skip': humanAct('kartı geçti',doSkip); break;
-    case 'veto': humanAct('Veto',doVeto); break;
-    case 'peek': usePeek(actor()); break;
+    case 'veto': if(du) doVeto(bp); else humanAct('Veto',function(){return doVeto()}); break;
+    case 'peek': usePeek(bp); break;
+    case 'buy': dutchBuy(bp); break;
+    case 'steal': doSteal(bp); break;
+    case 'lock': if(du) doLock(bp,+b.dataset.t); else humanAct('Kilit',function(){return doLock(bp,+b.dataset.t)}); break;
+    case 'lockOpen':
+      var lk0=state.cur.card.id+':'+b.dataset.lp; lockOpen=lockOpen===lk0?'':lk0; renderCtrl();
+      var lf=document.querySelector('#ctrlWrap .lockpick .ghost'); if(lf) try{lf.focus()}catch(err){}
+      break;
+    case 'swTap':
+      var si=+b.dataset.i, sx=swapSel.indexOf(si);
+      if(sx>=0) swapSel.splice(sx,1); else{if(swapSel.length>1) swapSel.shift(); swapSel.push(si)}
+      renderCtrl(); var sf=document.querySelector('[data-act="swTap"][data-i="'+si+'"]'); if(sf) try{sf.focus()}catch(err){}
+      break;
+    case 'swDo': if(swapSel.length===2) doSwapPick(actor(),swapSel.slice()); break;
+    case 'swNo': doSwapPick(actor(),null); break;
     case 'undo': doUndo(); break;
     case 'fs': fsToggle(); break;
     case 'luck': luckyTheme(); break;
@@ -11475,12 +11876,24 @@ document.addEventListener('keydown',function(e){
     else if(k==='p') sel='[data-act="pass"]';
     else if(k==='d') sel='[data-act="peek"]';
     else if(k==='v') sel='[data-act="veto"]';
+    else if(k==='k') sel=document.querySelector('#ctrlWrap [data-act="lockOpen"]')?'[data-act="lockOpen"]':'[data-act="lock"]';
+  }else if(cur.phase==='dutch'){
+    var nb=document.querySelectorAll('#ctrlWrap .dbuy').length;
+    if(/^[1-6]$/.test(k)) sel='.dbuy[data-p="'+(k-1)+'"]';
+    else if(nb!==1) return;
+    else if(k==='a'||k===' ') sel='.dbuy';
+    else if(k==='d') sel='[data-act="peek"]';
+    else if(k==='v') sel='[data-act="veto"]';
+    else if(k==='k') sel=document.querySelector('#ctrlWrap [data-act="lockOpen"]')?'[data-act="lockOpen"]':'[data-act="lock"]';
+  }else if(cur.phase==='result'){
+    if((k==='ç'||k==='c')&&document.querySelectorAll('#ctrlWrap [data-act="steal"]').length===1) sel='[data-act="steal"]';
   }else if(cur.phase==='sealed'){
     if(k==='enter') sel=document.querySelector('#ctrlWrap [data-act="sealOpen"]')?'[data-act="sealOpen"]':'[data-act="seal"]';
     else if(k==='arrowup'||k==='+') sel='[data-act="sealAdj"][data-d="1"]';
     else if(k==='arrowdown'||k==='-') sel='[data-act="sealAdj"][data-d="-1"]';
     else if(k==='d') sel='[data-act="peek"]';
     else if(k==='v') sel='[data-act="veto"]';
+    else if(k==='k') sel=document.querySelector('#ctrlWrap [data-act="lockOpen"]')?'[data-act="lockOpen"]':'[data-act="lock"]';
   }else if(cur.phase==='offer'){
     if(k==='a') sel='[data-act="take"]';
     else if(k==='g') sel='[data-act="skip"]';
@@ -11510,7 +11923,9 @@ function normalize(){
   s.slots=s.slots>=SLOT_MIN&&s.slots<=SLOT_MAX?Math.floor(s.slots):0; s.budget=BUDGETS.indexOf(s.budget)>=0?s.budget:0;
   if(!(s.timer===0||s.timer===10||s.timer===20)) s.timer=null;
   s.jokers=s.jokers!==false;
-  s.auction=s.auction==='sealed'?'sealed':'open'; s.events=!!s.events; s.teams=!!s.teams;
+  if(!s.jk||typeof s.jk!=='object') s.jk={peek:s.jokers,veto:s.jokers};
+  JK_KEYS.forEach(function(k){s.jk[k]=!!s.jk[k]}); s.packs=!!s.packs;
+  if(AUCTIONS.indexOf(s.auction)<0) s.auction='open'; s.events=!!s.events; s.teams=!!s.teams;
   s.goal=[2,3,5].indexOf(+s.goal)>=0?+s.goal:0; s.voice=!!s.voice;
   if(!MODES[s.score]) s.score='duello';
   if(!THEMES[s.theme]) s.theme='t1';
@@ -11549,6 +11964,7 @@ function normalize(){
       if(!c.peeks||typeof c.peeks!=='object') c.peeks={};
       if((c.phase==='sealed'||c.phase==='sealing')&&(!Array.isArray(c.order)||!c.sealed||typeof c.sealed!=='object')){c.phase='result'; c.result={kind:'unsold',reason:'Kart elendi.'}}
       if(!Array.isArray(c.notes)) c.notes=[];
+      if((c.phase==='dutch'&&!Array.isArray(c.lv))||(/^swap/.test(c.phase)&&!Array.isArray(c.order))){c.phase='result'; c.result={kind:'unsold',reason:'Kart elendi.'}}
     }
     if(!MODES[state.settings.score]) state.settings.score='duello';
     if((state.pool||[]).some(function(x){return !(x.st>=1)})){
