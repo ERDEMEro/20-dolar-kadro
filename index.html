@@ -861,6 +861,23 @@ button.vsq:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
 @media (max-width:560px){.slot-pw{display:none}}
 .vote-bar{position:sticky;bottom:10px;z-index:3;background-color:var(--surface);background-image:linear-gradient(var(--c-soft),var(--c-soft));box-shadow:var(--sh-2)}
 @media (prefers-reduced-motion:reduce){.pp.got,.vsq.on .vrank{animation:none}}
+/* ---- ayarlanabilir para ve slot (17 Aralık 2026) ---- */
+.stepr{display:grid;grid-template-columns:52px minmax(0,1fr) 52px auto;gap:8px;align-items:center}
+.stepr .ghost{min-height:46px;color:var(--fg)}
+.stepr .ghost:disabled{opacity:.38;cursor:not-allowed}
+.step{font-size:1.4rem;line-height:1;padding:4px 0;touch-action:manipulation}
+.step-v{font:800 1.35rem/1.1 var(--font-display);text-align:center;color:var(--money);font-variant-numeric:tabular-nums}
+.stepr .step-a.on{background:var(--gold);border-color:var(--gold);color:var(--on-gold)}
+.raises{grid-template-columns:repeat(var(--rn,3),minmax(0,1fr))}
+.raises[style*="--rn:4"] .kbd{top:3px;right:3px;font-size:.55rem;padding:1px 3px}
+.board.many .slots{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.board.many .slot{min-height:38px;gap:7px}
+.board.many .slot.full{padding:3px 7px 3px 3px}
+.board.many .slot.empty{padding:4px 8px;font-size:.78rem}
+.board.many .slot .art-box{width:30px;height:30px;border-radius:8px}
+.board.many .slot-name{font-size:.8rem}
+.board.many .slot-pw{display:none}
+@media (max-width:560px){.board.many .slots{grid-template-columns:minmax(0,1fr)}}
 </style>
 
 <div id="app"></div>
@@ -7618,14 +7635,15 @@ var DIFF={
   hard:{label:'Zor',noise:3,pat:.35,over:0,jit:0,take:0,solo:3,note:'Kartları neredeyse ezbere bilir ve parasını boşa harcamaz.'}
 };
 var AVATARS=['🦁','🐯','🦊','🐼','🐸','🐙','🦄','🐲','🦅','🐺','😎','🤠','👑','🧙','🥷','👽','👻','🎩','⚽','🚀'];
-var CPU_NAME='Bilgisayar', BASE_PTS=6, SKIP_FEE=1, PER_SLOT=4, MAX_P=6, HIST_MAX=30, THEMES_MAX=20;
+var CPU_NAME='Bilgisayar', BASE_PTS=6, SKIP_FEE=1, PER_SLOT=4, MAX_P=6, HIST_MAX=30, THEMES_MAX=20, SLOT_MIN=3, SLOT_MAX=10;
+var BUDGETS=[5,10,15,20,25,30,35,40,45,50,60,70,80,90,100,125,150,175,200];
 var GOLD_PTS=8, CASH_BACK=2, SEAL_MS=3600, EVENT_RATE=.28;
 /* Sürpriz kartlar: bazı kartlar küçük bir olayla gelir. */
 var EVENTS={
   open:{label:'Açık Kart',note:'Bu kartın gücü herkese açık.'},
   blind:{label:'Kör Kart',note:'Adı ve resmi satılınca açılır; yalnızca kategorisi görünür.'},
   gold:{label:'Altın Kart',note:'Alan oyuncuya oyun sonunda ek puan getirir.'},
-  cash:{label:'İadeli Kart',note:'Alan oyuncu ödediği paranın '+CASH_BACK+'$’ını geri alır.'}
+  cash:{label:'İadeli Kart',note:'Alan oyuncu ödediği paranın bir kısmını geri alır.'}
 };
 /* Bilgisayar kişilikleri: zorluk ayarının üstüne küçük oynamalar ve birkaç replik.
    over: fazladan ödeme ($), pat: sabır farkı, jump: sıçramalı artırma eğilimi, jit: oynaklık, drive: fiyat kızıştırma olasılığı. */
@@ -7649,7 +7667,7 @@ var guardUntil=0, guardTimer=null, shownActor=-1, turnT=null, turnTick=null, tur
 
 function seatDefaults(){var a=[];for(var i=0;i<MAX_P;i++) a.push({name:'',cpu:false,diff:'normal',pers:'',av:''});return a}
 function freshState(){
-  return {screen:'setup',setup:{n:2,seats:seatDefaults(),theme:'t1',customName:'',customText:'',slots:0,timer:null,jokers:true,auction:'open',events:false,teams:false,goal:0,voice:false,score:'duello'},
+  return {screen:'setup',setup:{n:2,seats:seatDefaults(),theme:'t1',customName:'',customText:'',slots:0,budget:0,timer:null,jokers:true,auction:'open',events:false,teams:false,goal:0,voice:false,score:'duello'},
     settings:null,players:[],themeName:'',themeKey:'',infoLabel:'',pool:[],idx:0,cur:null,lastFilled:null,starter:0,revealed:false,
     log:[],series:null,counted:false,celebrated:false,undo:null};
 }
@@ -7672,6 +7690,10 @@ function save(){if(SIM||netClient()) return; store(KEY_STATE,state); netPush()}
 function N(){return state.players.length}
 function slots(){return state.settings?state.settings.slots:5}
 function startBudget(){return state.settings?state.settings.budget:20}
+function moneyRatio(){return startBudget()/(slots()*PER_SLOT)}
+function moneyUnit(){return Math.max(1,Math.round(moneyRatio()))}
+function cashBack(){return CASH_BACK*moneyUnit()}
+function bidIncs(){var b=startBudget(); return b<=30?[1,2,5]:b<=60?[1,5,10]:b<=125?[1,5,10,25]:[1,10,25,50]}
 function P(i){return state.players[i]}
 function diffOf(p){
   var pl=state.players[p], b=DIFF[pl&&pl.diff]||DIFF.normal, q=pl&&PERS[pl.pers];
@@ -9035,7 +9057,7 @@ function netDoAct(seat,a,v,k){
   if(state.screen!=='game'||!cur||paused>0){netPush(); return}
   if(a==='seal'){if(k===cur.card.id+':seal') netSealFor(seat,v); netPush(); return}
   if(actor()!==seat||k!==netKey()){netPush(); return}
-  if(a==='raise'){var inc=+v; if(inc===1||inc===2||inc===5) humanAct('+'+inc+'$',function(){return doBid(inc)})}
+  if(a==='raise'){var inc=+v; if(bidIncs().indexOf(inc)>=0) humanAct('+'+inc+'$',function(){return doBid(inc)})}
   else if(a==='pass') humanAct('pas',doPass);
   else if(a==='take') humanAct('kartı aldı',doTake);
   else if(a==='skip') humanAct('kartı geçti',doSkip);
@@ -9408,7 +9430,38 @@ var SEARCH_ICON='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" str
 /* ---- kurulum: oyuncular, kurallar ---- */
 function autoSlots(n){return n<=3?5:n===4?4:3}
 function setupN(){return clamp(state.setup.n|0,2,MAX_P)}
-function setupSlots(){var s=state.setup;return s.slots>=3&&s.slots<=5?s.slots:autoSlots(setupN())}
+/* Elle seçilen slot sayısı destedeki kart sayısını aşamaz. */
+function maxSlots(){var d=deckSize();return d?clamp(Math.floor(d/setupN()),SLOT_MIN,SLOT_MAX):SLOT_MAX}
+function setupSlots(){var s=state.setup;return s.slots?Math.min(s.slots,maxSlots()):autoSlots(setupN())}
+function setupBudget(){return state.setup.budget||setupSlots()*PER_SLOT}
+function stepVal(k,d){
+  var s=state.setup, i;
+  if(k==='slots'){s.slots=clamp(setupSlots()+d,SLOT_MIN,maxSlots()); return}
+  var b=setupBudget(), L=BUDGETS.filter(function(x){return d>0?x>b:x<b});
+  if(L.length) s.budget=d>0?L[0]:L[L.length-1];
+}
+function stepInfo(k){
+  var s=state.setup, sl=setupSlots(), b=setupBudget(), mx=maxSlots(), n=setupN();
+  if(k==='slots') return {v:sl+' slot',auto:!s.slots,lo:sl<=SLOT_MIN,hi:sl>=mx,
+    note:'Her oyuncunun toplayacağı kart sayısı. Otomatikte '+n+' kişi için '+autoSlots(n)+' slot.'+(mx<SLOT_MAX?' Bu destede '+n+' kişiyle en çok '+mx+' slot olur.':'')};
+  return {v:b+'$',auto:!s.budget,lo:b<=BUDGETS[0],hi:b>=BUDGETS[BUDGETS.length-1],
+    note:'Otomatikte slot başına '+PER_SLOT+'$. Para büyüdükçe artırma düğmeleri, geçiş ücreti ve iade de büyür.'};
+}
+function stepHTML(k,lbl){
+  var o=stepInfo(k);
+  function b(id,d,t,a,off){return '<button type="button" class="ghost step" id="'+k+id+'" data-act="setStep" data-k="'+k+'" data-d="'+d+'" aria-label="'+lbl+': '+a+'"'+(off?' disabled':'')+'>'+t+'</button>'}
+  return '<div class="field"><span class="lbl" id="'+k+'Lbl">'+lbl+'</span><div class="stepr" role="group" aria-labelledby="'+k+'Lbl">'+b('Dn',-1,'−','azalt',o.lo)+
+    '<b class="step-v" id="'+k+'Val" aria-live="polite">'+o.v+'</b>'+b('Up',1,'+','artır',o.hi)+
+    '<button type="button" class="ghost step-a'+(o.auto?' on':'')+'" id="'+k+'Auto" data-act="setStep" data-k="'+k+'" data-d="0" aria-pressed="'+o.auto+'">Otomatik</button></div><p class="diff-note" id="'+k+'Note">'+o.note+'</p></div>';
+}
+/* Tema, oyuncu ya da özel deste değişince sayaçlar yerinde güncellenir. */
+function syncSteps(){
+  ['slots','budget'].forEach(function(k){
+    var v=$('#'+k+'Val'), o; if(!v) return; o=stepInfo(k);
+    v.textContent=o.v; $('#'+k+'Dn').disabled=o.lo; $('#'+k+'Up').disabled=o.hi; $('#'+k+'Note').textContent=o.note;
+    var a=$('#'+k+'Auto'); a.classList.toggle('on',o.auto); a.setAttribute('aria-pressed',String(o.auto));
+  });
+}
 function setupHumans(){var s=state.setup,n=setupN(),h=0,i;for(i=0;i<n;i++) if(!s.seats[i].cpu) h++;return h}
 function setupTimer(){var t=state.setup.timer;return t===0||t===10||t===20?t:(setupHumans()>=2?20:0)}
 /* Özel temada kart sayısı (rastgele değer üretmeden). */
@@ -9441,18 +9494,17 @@ function gmodesHTML(){
   }).join('');
 }
 function modesHTML(){
-  var s=state.setup, n=setupN(), sl=s.slots>=3&&s.slots<=5?String(s.slots):'0', tm=String(setupTimer()), jk=s.jokers?'1':'0';
+  var s=state.setup, n=setupN(), tm=String(setupTimer()), jk=s.jokers?'1':'0';
   var au=s.auction==='sealed'?'sealed':'open', ev=s.events?'1':'0', canTeam=(n===4||n===6)&&setupScore()!=='oylama', tmn=setupTeams()?'1':'0', gl=String([2,3,5].indexOf(+s.goal)>=0?s.goal:0), vc=s.voice?'1':'0';
-  return '<div class="field"><span class="lbl" id="slotLbl">Kadro</span><div class="seg" style="--n:4" role="radiogroup" aria-labelledby="slotLbl">'+
-      seg('slots','0','Otomatik',sl)+seg('slots','3','3 slot',sl)+seg('slots','4','4 slot',sl)+seg('slots','5','5 slot',sl)+'</div></div>'+
+  return stepHTML('slots','Slot sayısı')+stepHTML('budget','Başlangıç parası')+
     '<div class="field"><span class="lbl" id="timerLbl">Hamle süresi</span><div class="seg" style="--n:3" role="radiogroup" aria-labelledby="timerLbl">'+
       seg('timer','0','Kapalı',tm)+seg('timer','10','10 sn',tm)+seg('timer','20','20 sn',tm)+'</div></div>'+
     '<div class="field"><span class="lbl" id="aucLbl">Teklif türü</span><div class="seg" style="--n:2" role="radiogroup" aria-labelledby="aucLbl">'+
       seg('auction','open','Açık artırma',au)+seg('auction','sealed','Kapalı zarf',au)+'</div>'+
-      '<p class="diff-note">'+(au==='sealed'?'Herkes karta gizlice tek bir teklif yazar. Zarflar birlikte açılır; en yüksek teklif kartı alır ve yazdığını öder. Eşitlikte o kartta sıra önceliği olan kazanır; bütün zarflar boşsa kart ona ücretsiz teklif edilir.':'Sırayla +1$, +2$, +5$ artırılır ya da pas geçilir; son kalan kartı alır.')+'</p></div>'+
+      '<p class="diff-note">'+(au==='sealed'?'Herkes karta gizlice tek bir teklif yazar. Zarflar birlikte açılır; en yüksek teklif kartı alır ve yazdığını öder. Eşitlikte o kartta sıra önceliği olan kazanır; bütün zarflar boşsa kart ona ücretsiz teklif edilir.':'Sırayla artırılır ya da pas geçilir; son kalan kartı alır.')+'</p></div>'+
     '<div class="field"><span class="lbl" id="evLbl">Sürpriz kartlar</span><div class="seg" style="--n:2" role="radiogroup" aria-labelledby="evLbl">'+
       seg('events','1','Açık',ev)+seg('events','0','Kapalı',ev)+'</div>'+
-      '<p class="diff-note">Yaklaşık beş karttan biri olayla gelir: <b>Açık Kart</b> (gücü görünür), <b>Kör Kart</b> (adı gizli), <b>Altın Kart</b> (ek puan), <b>İadeli Kart</b> ('+CASH_BACK+'$ geri).</p></div>'+
+      '<p class="diff-note">Yaklaşık beş karttan biri olayla gelir: <b>Açık Kart</b> (gücü görünür), <b>Kör Kart</b> (adı gizli), <b>Altın Kart</b> (ek puan), <b>İadeli Kart</b> (paranın bir kısmı geri).</p></div>'+
     (canTeam?'<div class="field"><span class="lbl" id="tmLbl">Takımlar</span><div class="seg" style="--n:2" role="radiogroup" aria-labelledby="tmLbl">'+
       seg('teams','0','Herkes tek',tmn)+seg('teams','1','2 takım',tmn)+'</div>'+
       '<p class="diff-note">Koltuklar sırayla dağılır: '+(n===6?'1-3-5':'1-3')+' A takımı, '+(n===6?'2-4-6':'2-4')+' B takımı. Herkes kendi bütçesiyle kendi kadrosunu kurar; takımın puanı üyelerinin toplamıdır.</p></div>':'')+
@@ -9468,15 +9520,15 @@ function modesHTML(){
 }
 function setupSumText(){
   var n=setupN(), sl=setupSlots(), d=deckSize(), need=n*sl, t=setupTimer();
-  var txt='Her oyuncu '+sl+' slot ve '+(sl*PER_SLOT)+'$ bütçeyle başlar. '+(t?'Her hamle için '+t+' saniye var. ':'')+'Seçili destede '+d+' kart var.';
+  var txt='Her oyuncu '+sl+' slot ve '+setupBudget()+'$ bütçeyle başlar. '+(t?'Her hamle için '+t+' saniye var. ':'')+'Seçili destede '+d+' kart var.';
   if(d<need) return {txt:txt+' Bu deste '+n+' oyuncu × '+sl+' slot için yetmez (en az '+need+' kart gerekli). Kadroyu küçült ya da oyuncu sayısını azalt.',err:true};
   if(d<need+n) return {txt:txt+' Deste dar: kart seçme şansı az olur, kadrolar neredeyse sırayla dolar.',warn:true};
   return {txt:txt};
 }
 function updateSetupSum(){
-  var el=$('#setupSum'), r=setupSumText(), sl=setupSlots();
+  var el=$('#setupSum'), r=setupSumText(), sl=setupSlots(); syncSteps();
   if(el){el.textContent=r.txt; el.className='custom-note setup-sum'+(r.err?' bad':r.warn?' warn':'')}
-  var rb=$('#ruleBudget'), rs=$('#ruleSlots'); if(rb) rb.textContent=(sl*PER_SLOT)+'$'; if(rs) rs.textContent=sl+' slot';
+  var rb=$('#ruleBudget'), rs=$('#ruleSlots'); if(rb) rb.textContent=setupBudget()+'$'; if(rs) rs.textContent=sl+' slot';
 }
 function refreshSeats(){
   var box=$('#seats'); if(!box) return;
@@ -9634,20 +9686,20 @@ function renderSetup(){
     '</div>'+
     '<div class="start-row"><button class="btn gold" data-act="start">Oyunu Başlat</button><p class="err" id="setupErr" role="alert"></p></div>'+
     '<div class="rules">'+
-      '<div class="rule"><b id="ruleBudget">20$</b><span>başlangıç bütçesi (slot başına 4$)</span></div>'+
+      '<div class="rule"><b id="ruleBudget">20$</b><span>başlangıç bütçesi</span></div>'+
       '<div class="rule"><b id="ruleSlots">5 slot</b><span>kadro büyüklüğü</span></div>'+
       '<div class="rule"><b>Gizli güç</b><span>oyun sonunda açılır</span></div>'+
       '<div class="rule"><b>0 puan</b><span>kalan para puan getirmez</span></div>'+
     '</div>'+
     '<details class="how"><summary>Nasıl oynanır?</summary><ul>'+
       '<li>Her turda bir kart gelir: isim ve kısa özellik görünür, güç puanı görünmez. Teklif 0$’dan başlar.</li>'+
-      '<li>Sıra masada döner. Sırası gelen oyuncu +1$, +2$ veya +5$ artırır ya da pas geçer; pas geçen o karttan çekilir. Sıra hiçbir zaman öndeki oyuncuya gelmez. Kartı açan oyuncu her kartta bir sonrakine geçer.</li>'+
+      '<li>Sıra masada döner. Sırası gelen oyuncu +1$, +2$ veya +5$ artırır (büyük bütçede düğmeler de büyür) ya da pas geçer; pas geçen o karttan çekilir. Sıra hiçbir zaman öndeki oyuncuya gelmez. Kartı açan oyuncu her kartta bir sonrakine geçer.</li>'+
       '<li>Bir artırmadan sonra parası teklifi geçmeye yetmeyen oyuncular o karttan kendiliğinden çekilir. Öndeki oyuncudan başka kimse kalmazsa kart ona, son teklif fiyatına gider.</li>'+
       '<li>Kimse teklif vermeden herkes pas geçerse kart son kalan oyuncuya ücretsiz sunulur; o da geçerse kart elenir.</li>'+
-      '<li>Boş slotu olan tek oyuncu kalırsa kartlar ona açık artırmasız, ücretsiz teklif edilir. Kartı geçmek ilk seferde 1$, sonra 2$, 3$ diye artan bir geçiş ücretine mal olur; parası yetmeyen oyuncu gelen kartı almak zorundadır.</li>'+
-      '<li>Kadro boyu oyuncu sayısına göre ayarlanır: 2–3 kişide 5, 4 kişide 4, 5–6 kişide 3 slot. Bütçe slot başına 4$’dır. Kurallar bölümünden kadroyu elle de seçebilirsin.</li>'+
+      '<li>Boş slotu olan tek oyuncu kalırsa kartlar ona açık artırmasız, ücretsiz teklif edilir. Kartı geçmek ilk seferde 1$, sonra 2$, 3$ diye artan bir geçiş ücretine mal olur (büyük bütçede ücret de aynı oranda büyür); parası yetmeyen oyuncu gelen kartı almak zorundadır.</li>'+
+      '<li>Otomatikte kadro boyu 2–3 kişide 5, 4 kişide 4, 5–6 kişide 3 slot; bütçe slot başına 4$’dır. Kurallar bölümünden slot sayısını 3–10, başlangıç parasını 5–200$ arasında kendin seçebilirsin.</li>'+
       '<li><b>Kapalı zarf</b> seçilirse artırma yapılmaz: herkes karta gizlice tek bir teklif yazar (aynı cihazda sırayla, “diğerleri bakmasın” perdesiyle). Zarflar birlikte açılır; en yüksek teklif kartı alır ve yazdığını öder. Eşitlikte o kartta sıra önceliği olan kazanır; bütün zarflar boşsa kart ona ücretsiz teklif edilir. Mühürlenen zarf geri alınamaz.</li>'+
-      '<li><b>Sürpriz kartlar</b> açıksa yaklaşık beş karttan biri olayla gelir. Açık Kart’ın gücü herkese görünür. Kör Kart’ın adı ve resmi satılana kadar gizlidir, yalnızca kategorisi görünür. Altın Kart oyun sonunda ek puan getirir: Düello ve Podyum’da kartın gücü '+GOLD_PTS+' fazla sayılır, Yıldız ve Zayıf Halka’da +'+GOLD_STAR+' yıldız, Oylama’da +'+GOLD_VOTE+' oy puanı verir. İadeli Kart’ı alan, ödediğinin '+CASH_BACK+'$’ını geri alır.</li>'+
+      '<li><b>Sürpriz kartlar</b> açıksa yaklaşık beş karttan biri olayla gelir. Açık Kart’ın gücü herkese görünür. Kör Kart’ın adı ve resmi satılana kadar gizlidir, yalnızca kategorisi görünür. Altın Kart oyun sonunda ek puan getirir: Düello ve Podyum’da kartın gücü '+GOLD_PTS+' fazla sayılır, Yıldız ve Zayıf Halka’da +'+GOLD_STAR+' yıldız, Oylama’da +'+GOLD_VOTE+' oy puanı verir. İadeli Kart’ı alan, ödediğinin '+CASH_BACK+'$’ını geri alır (büyük bütçede daha fazlasını).</li>'+
       '<li><b>Takım modu</b> 4 ve 6 kişide açılabilir: 1-3-5 numaralı koltuklar A, 2-4-6 numaralılar B takımıdır. Herkes kendi bütçesiyle kendi kadrosunu kurar; takımın puanı üyelerinin toplamıdır. Takım arkadaşının önde olduğu kartta üstüne çıkmamak akıllıcadır.</li>'+
       '<li>Jokerler açıksa her insan oyuncunun bir Dürbün’ü ve bir Veto’su olur. <b>Dürbün</b> kartın gücünü 9 sayılık, yıldızlı modlarda yıldızını 3’lük bir aralıkta gösterir (gerçek değer hep içindedir) ve sırayı harcamaz; birden çok insan varken ekran önce “yalnızca sen bak” perdesi açar. <b>Veto</b> açık artırmada kendi sıranda kartı eler; kimse almaz.</li>'+
       '<li>Hamle süresi açıksa süre dolunca açık artırmada pas sayılır, ücretsiz teklifte kart geçilir, tek başına kalınca kart alınır. Resim penceresi ya da Dürbün perdesi açıkken oyun durur.</li>'+
@@ -9658,7 +9710,7 @@ function renderSetup(){
       '<li>Detaylı temalarda her kartın bir kategorisi ve kısa bir bilgi notu var. Tema seçince altta temanın kategorilerini, güç aralığını ve kart listesini görürsün; tek tek kart güçleri yine gizli kalır.</li>'+
       '<li>Kartlardaki görsellerin kaynağı her kartın altında yazar; “Temsili” yazanlar kartın kendisini değil konusunu gösterir. Kamera düğmesiyle karta kendi resmini ekleyebilir, tema detayındaki “Toplu resim ekle” ile birçok resmi birden yükleyebilir, “Yedekle” ile eklediklerini başka cihaza taşıyabilirsin. Tema kapak çizimlerinin hepsi bu oyun için yapıldı.</li>'+
       '<li>Bilgisayar oyuncular kartların gizli gücünü tahmin ederek oynar. Zorluk arttıkça tahminleri isabetli, harcamaları disiplinli olur. Her birinin bir kişiliği vardır (cimri, hırslı, sabırlı, kumarbaz, blöfçü, dengeli); kişilik oyun tarzını ve repliklerini değiştirir, zorluğu belirgin biçimde değiştirmez. Jokerleri yoktur.</li>'+
-      '<li>Klavye: <b>1</b> / <b>2</b> / <b>3</b> ile +1$ / +2$ / +5$, <b>P</b> pas, <b>A</b> kartı al, <b>G</b> geç, <b>D</b> Dürbün, <b>V</b> Veto, <b>Z</b> geri al. Kapalı zarfta <b>↑</b> / <b>↓</b> teklifi değiştirir, <b>Enter</b> zarfı kapatır.</li>'+
+      '<li>Klavye: <b>1</b>, <b>2</b>, <b>3</b> (varsa <b>4</b>) ile soldan sağa artırma düğmeleri, <b>P</b> pas, <b>A</b> kartı al, <b>G</b> geç, <b>D</b> Dürbün, <b>V</b> Veto, <b>Z</b> geri al. Kapalı zarfta <b>↑</b> / <b>↓</b> teklifi değiştirir, <b>Enter</b> zarfı kapatır.</li>'+
       (netOK()?'<li><b>Telefonla katılma</b> açılınca bir oda kodu ve bağlantı oluşur. Arkadaşların bağlantıyı kendi telefonunda açıp koltuğunu seçer; teklif, pas, Dürbün ve kapalı zarf kendi telefonundan yapılır, bu ekran ortak tahta olur. Kapalı zarfta herkes aynı anda yazabilir. Telefonu kopan oyuncunun sırası bu ekrandan oynanabilir. Telefondan gönderilen tepkiler (😂, “Kazık!”, “Blöf!”…) herkesin ekranında uçuşur. Oyun sırasında üstteki oda çipine basınca karekod ve oda kodu büyük açılır; geç gelen de katılabilir.</li>':'')+
       '<li><b>Turnuva</b> açıkken seçilen galibiyet sayısına ilk ulaşan şampiyon ilan edilir. <b>Sunucu sesi</b> yeni kartı, teklifleri ve satışları sesli okur. Oyuncu numarasına basarak her oyuncuya bir <b>simge</b> seçebilirsin.</li>'+
       '<li>Maç sonunda her oyuncu maçtaki oyununa göre bir <b>unvan</b> alır (Kelepirci, Para Babası, Kazık Yiyen…). <b>Sonuç resmi</b> düğmesi, gruba atılabilecek hazır bir sonuç görseli üretir.</li>'+
@@ -9726,7 +9778,7 @@ function startGame(){
     used[lk(nm)]=1; return nm;
   });
   clearTimers();
-  var jok=!!s.jokers, budget=sl*PER_SLOT;
+  var jok=!!s.jokers, budget=setupBudget();
   state.settings={slots:sl,budget:budget,timer:setupTimer(),jokers:jok,auction:s.auction==='sealed'?'sealed':'open',events:!!s.events,score:setupScore(),teams:setupTeams(),goal:[2,3,5].indexOf(+s.goal)>=0?+s.goal:0};
   state.players=seats.map(function(st,q){
     return {name:names[q],budget:budget,squad:[],cpu:!!st.cpu,diff:st.cpu?(DIFF[st.diff]?st.diff:'normal'):'',pers:st.cpu?st.pers:'',av:st.cpu?'':(AVATARS.indexOf(st.av)>=0?st.av:''),bids:0,fees:0,skips:0,
@@ -9734,7 +9786,7 @@ function startGame(){
   });
   state.themeName=themeName; state.themeKey=themeKey; state.infoLabel=infoLabel; state.pool=pool; state.idx=0; state.lastFilled=null;
   state.starter=Math.floor(Math.random()*n); state.revealed=false; state.counted=false; state.celebrated=false; state.log=[]; state.undo=null; state.vote=null;
-  var key=state.players.map(function(p){return p.cpu?'cpu:'+p.diff:p.name}).join('|').toLocaleLowerCase('tr')+'|'+sl+(state.settings.teams?'|T':'')+(state.settings.goal?'|G'+state.settings.goal:'');
+  var key=state.players.map(function(p){return p.cpu?'cpu:'+p.diff:p.name}).join('|').toLocaleLowerCase('tr')+'|'+sl+(budget!==sl*PER_SLOT?'|B'+budget:'')+(state.settings.teams?'|T':'')+(state.settings.goal?'|G'+state.settings.goal:'');
   if(state.series&&state.series.champ) state.series=null;
   if(!state.series||state.series.key!==key||!Array.isArray(state.series.wins)||state.series.wins.length!==n){
     var w=[]; for(i=0;i<n;i++) w.push(0);
@@ -9845,7 +9897,7 @@ function sealedReveal(){
 function cpuSealed(p){
   var cur=state.cur, me=state.players[p], d=diffOf(p), v=cpuView(p);
   var cap=v.mine<=2?me.budget:Math.floor(me.budget*BOT[gm()].cap/v.mine);
-  var m=clamp(Math.floor((v.value+v.base)/botRate())+d.over+ri(-d.jit,d.jit),0,Math.min(me.budget,cap));
+  var m=clamp(Math.floor((v.value+v.base)/botRate())+(d.over+ri(-d.jit,d.jit))*moneyUnit(),0,Math.min(me.budget,cap));
   if(m<=0) return 0;
   var k=cur.order.length, shade=(k<=2?.62:k===3?.72:.8)+(d.jump||0)*.2;
   return clamp(Math.round(m*shade+(Math.random()-.5)),1,m);
@@ -9860,7 +9912,7 @@ function next(){
 
 function award(p,price,why,info){
   var cur=state.cur, pl=state.players[p];
-  var back=cur.card.ev==='cash'?Math.min(CASH_BACK,price):0, net=price-back;
+  var back=cur.card.ev==='cash'?Math.min(cashBack(),price):0, net=price-back;
   pl.budget-=net; pl.squad.push({card:cur.card,price:net});
   state.lastFilled={p:p,i:pl.squad.length-1};
   cur.phase='result'; cur.turn=null;
@@ -10110,7 +10162,7 @@ function onTimeout(t){
 /* r2: iki kişide, r: üç ve daha fazla kişide 1$’ın değeri; cap: tek karta harcanabilecek pay. Simülasyonla ayarlandı. */
 var BOT={duello:{r2:1.8,r:2.8,cap:3},yildiz:{r2:1.4,r:2.8,cap:2},zayif:{r2:1.8,r:2.6,cap:3},podyum:{r2:2.6,r:3.6,cap:3},oylama:{r2:1.8,r:2.4,cap:2}};
 var deckRef=null, deckArr=[];
-function botRate(){var b=BOT[gm()]; return N()===2?b.r2:b.r}
+function botRate(){var b=BOT[gm()]; return (N()===2?b.r2:b.r)/Math.max(.25,moneyRatio())}
 /* Tahmini gücün destedeki yeri (0–1). Destenin güç aralığı herkese açıktır; tek tek güçler değil. */
 function deckPct(x){
   if(deckRef!==state.pool){deckRef=state.pool; deckArr=state.pool.map(function(c){return c.p}).sort(function(a,b){return a-b})}
@@ -10141,7 +10193,7 @@ function botU(card,p){
   if(m==='zayif') u+=.6*Math.min(q,4);
   else if(card===state.cur.card&&card.c){
     var h=me.squad.filter(function(s){return s.card.c===card.c}).length;
-    u+=COMBO[Math.min(h+1,5)]-COMBO[Math.min(h,5)]+(h===1&&slots()-me.squad.length>1?.8:0);
+    u+=COMBO[Math.min(h+1,10)]-COMBO[Math.min(h,10)]+(h===1&&slots()-me.squad.length>1?.8:0);
   }
   return 3*u;
 }
@@ -10171,7 +10223,7 @@ function cpuSay(p,kind,cid){
 }
 function cpuView(p){
   var Pl=state.players, me=Pl[p], d=diffOf(p), card=state.cur.card, S=slots();
-  var est=botU(card,p)+(card.ev==='cash'?CASH_BACK*botRate():0);
+  var est=botU(card,p)+(card.ev==='cash'?cashBack()*botRate():0);
   var fut=state.pool.slice(state.idx+1).map(function(c){return botU(c,p)}).sort(function(a,b){return b-a});
   var mine=S-me.squad.length, theirs=0, obids=0;
   Pl.forEach(function(o,i){if(i!==p){theirs+=S-o.squad.length; obids+=o.bids||0}});
@@ -10192,22 +10244,26 @@ function cpuBid(p){
   if(cur.cpuMax[p]==null){
     var v=cpuView(p);
     var cap=v.mine<=2?me.budget:Math.floor(me.budget*BOT[gm()].cap/v.mine);
-    var m=Math.floor((v.value+v.base)/botRate())+d.over+ri(-d.jit,d.jit);
+    var m=Math.floor((v.value+v.base)/botRate())+(d.over+ri(-d.jit,d.jit))*moneyUnit();
     cur.cpuMax[p]=clamp(m,0,Math.min(me.budget,cap));
   }
-  var now=cur.leader===null?cur.base:cur.bid, room=cur.cpuMax[p]-now, r=Math.random(), crowd=cur.inn.length>=3, j=d.jump||0;
+  var now=cur.leader===null?cur.base:cur.bid, room=cur.cpuMax[p]-now, r=Math.random(), crowd=cur.inn.length>=3, j=d.jump||0, u=moneyUnit(), I=bidIncs(), a=0;
+  /* Adımlar bütçeyle büyür: küçük (a), orta, büyük. */
+  while(a<I.length-3&&I[a+1]<=u) a++;
+  if(I[a+1]<=u&&a+2<I.length) a++;
+  var lo=I[a], mid=I[a+1], big=I[Math.min(a+2,I.length-1)];
   /* Takım arkadaşı öndeyken üstüne çıkmaz. */
   if(teamsOn()&&cur.leader!==null&&teamOf(cur.leader)===teamOf(p)) return 0;
   if(room<1){
     /* Fiyat kızıştırma (yalnızca bazı kişilikler): istemediği ama ucuz kalan kartta bir kez artırır. */
-    if(d.drive&&cur.leader!==null&&!(cur.drove&&cur.drove[p])&&me.budget>=now+1&&now<=(estOf(cur.card,p)>=85?2:1)&&me.squad.length<slots()-1&&Math.random()<d.drive){
-      (cur.drove=cur.drove||{})[p]=1; return 1;
+    if(d.drive&&cur.leader!==null&&!(cur.drove&&cur.drove[p])&&me.budget>=now+lo&&now<=(estOf(cur.card,p)>=85?2:1)*u&&me.squad.length<slots()-1&&Math.random()<d.drive){
+      (cur.drove=cur.drove||{})[p]=1; return lo;
     }
     return 0;
   }
-  if(room>=7&&r<.3+j) return crowd?2:5;
-  if(room>=3&&r<.45+j) return 2;
-  return 1;
+  if(room>=big*1.4&&r<.3+j) return crowd?mid:big;
+  if(room>=mid*1.5&&r<.45+j) return mid;
+  return room>=lo?lo:1;
 }
 function cpuTakeFree(p){
   var v=cpuView(p), d=diffOf(p), me=state.players[p];
@@ -10216,7 +10272,7 @@ function cpuTakeFree(p){
        (geriye doğru durma kuralı) bu karttan iyi değilse beklemeye değmez. */
     var fee=skipFee(p), left=me.budget, can=0, mean, V, z;
     if(left<fee||v.fut.length<v.mine) return true;
-    while(left>=fee){left-=fee; fee++; can++}
+    while(left>=fee){left-=fee; fee+=moneyUnit(); can++}
     can=Math.floor(Math.min(can,v.fut.length-v.mine)/v.mine);
     mean=V=v.fut.reduce(function(a,b){return a+b},0)/v.fut.length;
     for(z=1;z<can;z++) V=v.fut.reduce(function(a,b){return a+Math.max(b,V)},0)/v.fut.length;
@@ -10244,7 +10300,7 @@ function gameSkeleton(){
       '<div class="topbar-l"><span class="mini-brand">20 Dolar Kadro</span><span class="theme-chip">'+esc(state.themeName)+'</span><span class="mode-chip" title="'+esc(MODES[gm()].note)+'">'+modeLabel(gm())+'</span>'+seriesChip()+'<span id="netChip">'+netChipHTML()+'</span></div>'+
       '<div class="topbar-r"><span class="progress">Kart <b id="roundNo">1</b> · kalan <b id="poolLeft">'+(state.pool.length-1)+'</b></span>'+fsBtn()+soundBtn()+(netClient()?(NET.seat<0?'<button class="ghost" data-act="netPick">Koltuk seç</button>':'')+'<button class="ghost" data-act="netQuit">Odadan çık</button>':'<button class="ghost" id="quitBtn" data-act="quit">Menüye dön</button>')+'</div>'+
     '</header>'+
-    '<div class="board'+(n>2?' multi':'')+'">'+
+    '<div class="board'+(n>2?' multi':'')+(slots()>5?' many':'')+'">'+
       '<div class="pcol">'+L+'</div>'+
       '<main class="stage" id="stage">'+
         '<div class="strip'+(sc>=3?' tight':'')+'" id="strip" style="--sc:'+sc+'"></div>'+
@@ -10259,7 +10315,7 @@ function gameSkeleton(){
   '</div>';
 }
 function renderGame(){
-  if(app.dataset.screen!=='game'){app.dataset.screen='game';app.innerHTML=gameSkeleton();quitArmed=false;panelSig={};prevBud={};fitMaxH=0}
+  if(app.dataset.screen!=='game'){window.scrollTo(0,0);app.dataset.screen='game';app.innerHTML=gameSkeleton();quitArmed=false;panelSig={};prevBud={};fitMaxH=0}
   var cur=state.cur; if(!cur) return;
   $('#roundNo').textContent=state.idx+1; $('#poolLeft').textContent=state.pool.length-state.idx-1;
   renderPanels(); renderStrip(); renderCard(); renderBid(); renderCtrl();
@@ -10331,7 +10387,7 @@ function renderStrip(){
   el.innerHTML=state.players.map(function(pl,i){
     var st=statusOf(i), dots='', k, cls='pill'+(st==='act'?' on':'')+(st==='out'?' out':''), cu=state.cur;
     var rb=cu&&cu.phase==='result'&&cu.result&&cu.result.bids?cu.result.bids[i]:null, stx=rb!=null?(rb>0?'Zarf '+rb+'$':'Zarf boş'):(st?STATUS_TXT[st]:'');
-    for(k=0;k<S;k++) dots+='<i'+(k<pl.squad.length?' class="on"':'')+'></i>';
+    if(S>6) dots=pl.squad.length+'/'+S; else for(k=0;k<S;k++) dots+='<i'+(k<pl.squad.length?' class="on"':'')+'></i>';
     dots='<span class="sdots" role="img" aria-label="'+pl.squad.length+' / '+S+' slot">'+dots+'</span>';
     if(tight) return '<div class="'+cls+' t" style="'+pv(i)+'"><div class="pill-name" title="'+esc(pl.name)+'">'+tmB(i)+avNm(pl)+esc(pl.name)+'</div><div class="pill-row">'+dots+'<b>'+pl.budget+'$</b></div><small>'+(stx||'&nbsp;')+'</small></div>';
     return '<div class="'+cls+'" style="'+pv(i)+'"><div style="min-width:0"><div class="pill-name">'+tmB(i)+avNm(pl)+esc(pl.name)+'</div>'+
@@ -10441,23 +10497,23 @@ function renderCtrl(){
   }else if(netClient()&&(cv=netClientView())){
     html=cv;
   }else if(cur.phase==='bidding'){
-    var p=cur.turn, pl=Pl[p], baseBid=cur.leader===null?cur.base:cur.bid, keys={1:'1',2:'2',5:'3'};
-    var incs=[1,2,5].map(function(k){
+    var p=cur.turn, pl=Pl[p], baseBid=cur.leader===null?cur.base:cur.bid, IN=bidIncs();
+    var incs=IN.map(function(k,ki){
       var nb=baseBid+k;
-      return '<button class="btn raise" data-act="raise" data-inc="'+k+'" aria-keyshortcuts="'+keys[k]+'"'+(nb>pl.budget?' disabled':'')+'>'+kbd(keys[k])+'+'+k+'$<small>teklif '+nb+'$</small></button>';
+      return '<button class="btn raise" data-act="raise" data-inc="'+k+'" data-n="'+(ki+1)+'" aria-keyshortcuts="'+(ki+1)+'"'+(nb>pl.budget?' disabled':'')+'>'+kbd(ki+1)+'+'+k+'$<small>teklif '+nb+'$</small></button>';
     }).join('');
     var rest=cur.inn.filter(function(i){return i!==p&&i!==cur.leader});
     var passSmall=cur.leader===null?(n===2?'':'<small>bu karttan çekilirsin</small>'):
       (rest.length?'<small>bu karttan çekilirsin</small>':'<small>kartı '+esc(Pl[cur.leader].name)+' alır ('+cur.bid+'$)</small>');
     var jk=jokerBtns(p,false);
-    html='<div class="ctrl" style="'+pv(p)+'">'+turnLine(p)+'<div class="raises">'+incs+'</div>'+
+    html='<div class="ctrl" style="'+pv(p)+'">'+turnLine(p)+'<div class="raises" style="--rn:'+IN.length+'">'+incs+'</div>'+
       '<div class="passrow"><button class="btn pass" data-act="pass" aria-keyshortcuts="P">'+kbd('P')+'Pas Geç'+passSmall+'</button>'+jk+'</div>'+
       '<p class="msg">'+esc(cur.msg||'Teklif ver ya da pas geç.')+'</p>'+modeHint(p)+notesHTML()+'</div>';
   }else if(cur.phase==='offer'){
     var q=cur.offerTo, why, solo=cur.offerKind==='solo', sf=solo?skipFee(q):0, canSkip=!solo||Pl[q].budget>=sf;
     if(solo){
       why=(n===2?Pl[1-q].name+' kadrosunu doldurdu. ':'Diğer herkesin kadrosu doldu. ')+(canSkip
-        ?'Kart açık artırmasız, ücretsiz teklif ediliyor. Geçersen '+sf+'$ geçiş ücreti ödersin; her geçişte ücret 1$ artar.'
+        ?'Kart açık artırmasız, ücretsiz teklif ediliyor. Geçersen '+sf+'$ geçiş ücreti ödersin; her geçişte ücret '+moneyUnit()+'$ artar.'
         :'Geçiş ücreti '+sf+'$, bütçen yetmiyor: gelen kartı almak zorundasın.');
     }else{
       why=(cur.emptySeal?'Bütün zarflar boş çıktı; sıra önceliği sende.':n===2?Pl[1-q].name+' pas geçti.':'Diğer herkes pas geçti.')+' Kart sana ücretsiz teklif ediliyor.';
@@ -10472,7 +10528,7 @@ function renderCtrl(){
       html='<div class="ctrl seal" style="'+pv(sp)+'">'+turnLine(sp)+'<p class="why">Zarf sırası <b>'+esc(spl.name)+'</b> oyuncusunda. Cihazı ona verin; diğerleri ekrana bakmasın.</p>'+
         '<button class="btn raise" data-act="sealOpen" aria-keyshortcuts="Enter">'+kbd('↵')+'Hazırım<small>teklifimi yazacağım</small></button>'+notesHTML()+'</div>';
     }else{
-      var mx=spl.budget, base=[0,1,2,3,5,8], chips=base.filter(function(v){return v<=mx}); if(mx>0&&chips.indexOf(mx)<0) chips.push(mx);
+      var mx=spl.budget, SB=startBudget(), base=SB<=30?[0,1,2,3,5,8]:SB<=60?[0,2,5,10,15,20]:SB<=125?[0,5,10,20,30,50]:[0,10,20,40,60,100], chips=base.filter(function(v){return v<=mx}); if(mx>0&&chips.indexOf(mx)<0) chips.push(mx);
       sealVal=clamp(sealVal,0,mx);
       html='<div class="ctrl seal" style="'+pv(sp)+'">'+turnLine(sp)+
         '<div class="seal-row"><button class="btn pass seal-step" data-act="sealAdj" data-d="-1" aria-label="Teklifi azalt"'+(sealVal<=0?' disabled':'')+'>−</button>'+
@@ -10504,8 +10560,8 @@ var MODES={
     live:'Her sırada geçtiğin rakip başına 1 puan. Kartı kaçıncı sıraya aldığın önemli.',
     end:'Her sırada geçilen rakip başına 1 puan. Eşitlikte toplam güç, sonra en güçlü kart belirler.'},
   yildiz:{name:'Yıldız',icon:'⭐',
-    note:'Her kart temasındaki yerine göre 1–10 yıldız alır. Aynı kategoriden 2 kart +1, 3 kart +4, 4 kart +8, 5 kart +12 uyum puanı verir.',
-    live:'Yıldızlar toplanır, aynı kategoriden kartlar uyum puanı verir (2 kart +1, 3 kart +4, 4 kart +8, 5 kart +12).',
+    note:'Her kart temasındaki yerine göre 1–10 yıldız alır. Aynı kategoriden 2 kart +1, 3 kart +4, 4 kart +8, 5 kart +12, sonraki her kart +4 uyum puanı verir.',
+    live:'Yıldızlar toplanır, aynı kategoriden kartlar uyum puanı verir (2 kart +1, 3 kart +4, 4 kart +8, 5 kart +12, sonrası +4).',
     end:'Yıldızların toplamı + kadro uyumu. Eşitlikte toplam güç, sonra en güçlü kart belirler.'},
   zayif:{name:'Zayıf Halka',icon:'🔗',
     note:'Yıldızlar toplanır, en zayıf kartın yıldızı bir kez daha eklenir. Boş slotu kalan bu ek puanı alamaz.',
@@ -10520,7 +10576,8 @@ var MODES={
     live:'Oyun bitince herkes diğer kadroları 1, 2, 3… diye sıralar. Güç değil, oylar kazandırır.',
     end:'Her oyda en alttaki kadro 1 puan, her üst sıra 1 puan fazlasını alır. Eşitlikte toplam güç, sonra en güçlü kart belirler.'}
 };
-var MODE_KEYS=Object.keys(MODES), COMBO=[0,0,1,4,8,12], PODIUM=[10,7,5,3,2,1], GOLD_STAR=3, GOLD_VOTE=1, VALUE=3;
+var MODE_KEYS=Object.keys(MODES), COMBO=[0,0,1,4,8,12,16,20,24,28,32], PODIUM=[10,7,5,3,2,1], GOLD_STAR=3, GOLD_VOTE=1, VALUE=3;
+function priceVal(){return VALUE/moneyRatio()}
 function gm(){return state.settings&&MODES[state.settings.score]?state.settings.score:'duello'}
 function starMode(){var m=gm(); return m==='yildiz'||m==='zayif'}
 function modeLabel(k){return MODES[k].icon+' '+MODES[k].name}
@@ -10535,10 +10592,10 @@ function setStars(cards){
 function effP(c){return c.p+(c.ev==='gold'?GOLD_PTS:0)}
 function effS(c){return (c.st||1)+(c.ev==='gold'?GOLD_STAR:0)}
 function goldTxt(){var m=gm(); return starMode()?'+'+GOLD_STAR+' yıldız':m==='oylama'?'+'+GOLD_VOTE+' oy puanı':'+'+GOLD_PTS+' güç'}
-function evNote(k){return k==='gold'?'Alan oyuncuya oyun sonunda '+goldTxt()+' getirir.':EVENTS[k].note}
+function evNote(k){return k==='gold'?'Alan oyuncuya oyun sonunda '+goldTxt()+' getirir.':k==='cash'?'Alan oyuncu ödediği paranın '+cashBack()+'$’ını geri alır.':EVENTS[k].note}
 function combosOf(sq){
   var n={}, o=[]; sq.forEach(function(s){var c=s.card.c; if(!c) return; if(!n[c]){n[c]=0; o.push(c)} n[c]++});
-  return o.filter(function(c){return n[c]>1}).map(function(c){return {c:c,n:n[c],v:COMBO[Math.min(n[c],5)]}});
+  return o.filter(function(c){return n[c]>1}).map(function(c){return {c:c,n:n[c],v:COMBO[Math.min(n[c],10)]}});
 }
 /* Bütün oyuncuların puanı. pts: kart başına puan, base: kart/oy puanı, extra: ek puanlar.
    power ve best yalnızca eşitliği bozar. */
@@ -10585,7 +10642,7 @@ function scNote(s){
   return (starMode()?'yıldız ':'oy ')+s.base+s.extra.map(function(e){return ' + '+e.s+' '+e.v}).join('')+' · güç '+s.power;
 }
 function peekTxt(r){return r[2]?'★ '+r[0]+'–'+r[1]:r[0]+'–'+r[1]}
-function skipFee(q){return SKIP_FEE+(state.players[q].skips||0)}
+function skipFee(q){return (SKIP_FEE+(state.players[q].skips||0))*moneyUnit()}
 /* Sırası gelen oyuncuya moda göre küçük bir ipucu (yalnızca herkese açık bilgiler). */
 function modeHint(p){
   var m=gm(), pl=state.players[p], k=pl.squad.length, c=state.cur.card, t='';
@@ -10597,7 +10654,7 @@ function modeHint(p){
     t='Alırsan <b>'+(k+1)+'. sırana</b> girer. '+(rv.length?'Karşısında: '+rv.join(', ')+'.':'Rakiplerin bu sırası henüz boş.');
   }else if(m==='yildiz'&&c.c){
     var n=pl.squad.filter(function(s){return s.card.c===c.c}).length;
-    if(n) t='Kadronda <b>'+esc(c.c)+'</b> kategorisinden '+n+' kart var; bunu alırsan uyum puanın '+(COMBO[Math.min(n+1,5)]-COMBO[Math.min(n,5)])+' artar.';
+    if(n) t='Kadronda <b>'+esc(c.c)+'</b> kategorisinden '+n+' kart var; bunu alırsan uyum puanın '+(COMBO[Math.min(n+1,10)]-COMBO[Math.min(n,10)])+' artar.';
   }
   return t?'<p class="mode-hint">'+t+'</p>':'';
 }
@@ -10810,7 +10867,7 @@ function summaryHTML(){
   function best(arr,f){var b=null;arr.forEach(function(x){if(b===null||f(x)>f(b)) b=x});return b}
   function who(i){return '<span class="who" style="'+pv(i)+'">'+esc(Pl[i].name)+'</span>'}
   var tiles='';
-  var deal=best(sold,function(e){return e.p-e.price*VALUE});
+  var deal=best(sold,function(e){return e.p-e.price*priceVal()});
   if(deal) tiles+=hlItem('En kârlı alım',deal.n,who(deal.w)+' · güç '+deal.p+' · '+(deal.price?deal.price+'$':'ücretsiz'));
   var pricey=best(sold.filter(function(e){return e.price>0}),function(e){return e.price*1000+e.p});
   if(pricey&&pricey!==deal) tiles+=hlItem('En pahalı alım',pricey.n,who(pricey.w)+' · '+pricey.price+'$ · güç '+pricey.p);
@@ -10998,13 +11055,14 @@ function netSetAv(seat,i){
    ana ekran ve telefonlar aynı sonucu bulur. */
 function titlesOf(){
   var Pl=state.players, L=state.log||[], out=Pl.map(function(){return null}), i;
-  var sold=L.filter(function(e){return e.kind==='sold'&&e.w!=null&&Pl[e.w]}).map(function(e){return {e:e,v:e.p-e.price*VALUE}});
+  var sold=L.filter(function(e){return e.kind==='sold'&&e.w!=null&&Pl[e.w]}).map(function(e){return {e:e,v:e.p-e.price*priceVal()}});
   function give(k,t,s){if(k>=0&&out[k]==null){out[k]={t:t,s:s}; return true} return false}
   function uniq(vals,min){
     var b=-1,bv=-Infinity,tie=false;
     vals.forEach(function(v,k){if(out[k]!=null) return; if(v>bv){bv=v;b=k;tie=false}else if(v===bv) tie=true});
     return b>=0&&!tie&&bv>=min?b:-1;
   }
+  function most(vals){var i=uniq(vals,1); return i>=0&&vals[i]>=Math.max.apply(null,vals)?i:-1}
   var spent=Pl.map(function(pl){return pl.squad.reduce(function(a,s){return a+s.price},0)+(pl.fees||0)});
   var free=Pl.map(function(pl){return pl.squad.filter(function(s){return !s.price}).length});
   var star=null; sold.forEach(function(d){if(!star||d.e.p>star.e.p) star=d});
@@ -11012,14 +11070,14 @@ function titlesOf(){
   sold.slice().sort(function(a,b){return b.v-a.v}).slice(0,3).some(function(d){
     return give(d.e.w,'Kelepirci',d.e.n+': güç '+d.e.p+', '+(d.e.price?d.e.price+'$':'bedava'));
   });
-  sold.filter(function(d){return d.e.price>=3&&d.v<40}).sort(function(a,b){return a.v-b.v}).slice(0,2).some(function(d){
+  sold.filter(function(d){return d.e.price>=3*moneyUnit()&&d.v<40}).sort(function(a,b){return a.v-b.v}).slice(0,2).some(function(d){
     return give(d.e.w,'Kazık Yiyen',d.e.n+': '+d.e.price+'$ verdi, güç '+d.e.p);
   });
-  i=uniq(spent,1); if(i>=0) give(i,'Para Babası','toplam '+spent[i]+'$ harcadı');
-  i=uniq(Pl.map(function(p){return p.budget}),3); if(i>=0) give(i,'Cimri',Pl[i].budget+'$ cebinde kaldı');
+  i=most(spent); if(i>=0) give(i,'Para Babası','toplam '+spent[i]+'$ harcadı');
+  i=uniq(Pl.map(function(p){return p.budget}),3*moneyUnit()); if(i>=0) give(i,'Cimri',Pl[i].budget+'$ cebinde kaldı');
   i=uniq(Pl.map(function(p){return p.bids||0}),4); if(i>=0) give(i,'Artırma Canavarı',Pl[i].bids+' kez teklif verdi');
   i=uniq(free,2); if(i>=0) give(i,'Beleşçi',free[i]+' kartı bedavaya aldı');
-  i=uniq(Pl.map(function(p){return p.fees||0}),1); if(i>=0) give(i,'Geçiş Ücreti Kralı',Pl[i].fees+'$ geçiş ücreti ödedi');
+  i=most(Pl.map(function(p){return p.fees||0})); if(i>=0) give(i,'Geçiş Ücreti Kralı',Pl[i].fees+'$ geçiş ücreti ödedi');
   i=uniq(Pl.map(function(p){return p.used?p.used.length:0}),2); if(i>=0) give(i,'Joker Ustası','iki jokerini de kullandı');
   i=uniq(Pl.map(function(p){return -(p.bids||0)}),-2); if(i>=0) give(i,'Sessiz Derinden',(Pl[i].bids||0)+' teklifle idare etti');
   /* Kimseyle yarışmayan unvanlar: yukarıdakilerden pay alamayanlara. */
@@ -11031,7 +11089,7 @@ function titlesOf(){
     else if(top.card.p>=90) give(k,'Yıldız Sahibi','kadrosunda '+top.card.n+' ('+top.card.p+') var');
     else if(pl.budget===0) give(k,'Son Kuruşuna Kadar','cebinde tek dolar bırakmadı');
     else if(low.card.p<55) give(k,'Şansına Küsen',low.card.n+' yalnızca '+low.card.p+' çıktı');
-    else if(spent[k]<=Math.max(2,pl.squad.length)) give(k,'Ucuzcu','kadroyu '+spent[k]+'$’a kurdu');
+    else if(spent[k]<=Math.max(2,pl.squad.length)*moneyUnit()) give(k,'Ucuzcu','kadroyu '+spent[k]+'$’a kurdu');
     else give(k,'Dengeli Kadro','göze batmadan oynadı');
   });
   return out;
@@ -11234,8 +11292,6 @@ app.addEventListener('change',function(e){
     var dn=$('#diffNote'); if(dn) dn.textContent=DIFF[d].label+': '+DIFF[d].note;
   }else if(t.name==='score'){
     s.score=MODES[t.value]?t.value:'duello'; refreshSeats();
-  }else if(t.name==='slots'){
-    s.slots=+t.value||0; updateSetupSum();
   }else if(t.name==='timer'){
     s.timer=+t.value; updateSetupSum();
   }else if(t.name==='auction'){
@@ -11310,6 +11366,11 @@ app.addEventListener('click',function(e){
     case 'netShare': try{navigator.share({title:'20 Dolar Kadro',text:'20 Dolar Kadro odasına katıl: '+NET.code,url:netLink()}).catch(function(){})}catch(err){} break;
     case 'netLocal': if(state.cur&&actor()>=0){NET.localKey=state.cur.card.id+':'+actor(); renderCtrl()} break;
     case 'seal': doSeal(sealVal); break;
+    case 'setStep':
+      if(state.screen!=='setup') break;
+      if(+b.dataset.d) stepVal(b.dataset.k,+b.dataset.d); else s[b.dataset.k]=0;
+      var se=$('#setupErr'); if(se) se.textContent='';
+      updateSetupSum(); save(); break;
     case 'voteOpen': voteOpen=true; renderVote(); break;
     case 'voteLocal': NET.voteLocal=+b.dataset.i; renderVote(); break;
     case 'voteTap':
@@ -11410,9 +11471,7 @@ document.addEventListener('keydown',function(e){
   if(k==='z') sel='[data-act="undo"]';
   else if(cpuTurn()>=0) return;
   else if(cur.phase==='bidding'){
-    if(k==='1') sel='[data-act="raise"][data-inc="1"]';
-    else if(k==='2') sel='[data-act="raise"][data-inc="2"]';
-    else if(k==='3'||k==='5') sel='[data-act="raise"][data-inc="5"]';
+    if(/^[1-4]$/.test(k)) sel='[data-act="raise"][data-n="'+k+'"]';
     else if(k==='p') sel='[data-act="pass"]';
     else if(k==='d') sel='[data-act="peek"]';
     else if(k==='v') sel='[data-act="veto"]';
@@ -11448,7 +11507,7 @@ function normalize(){
   var ss=s.seats.slice(0,MAX_P); while(ss.length<MAX_P) ss.push({});
   s.seats=ss.map(function(x){x=x||{};return {name:typeof x.name==='string'?x.name.slice(0,18):'',cpu:!!x.cpu,diff:DIFF[x.diff]?x.diff:'normal',pers:PERS[x.pers]?x.pers:'',av:AVATARS.indexOf(x.av)>=0?x.av:''}});
   s.n=clamp(s.n|0,2,MAX_P);
-  if(!(s.slots>=3&&s.slots<=5)) s.slots=0;
+  s.slots=s.slots>=SLOT_MIN&&s.slots<=SLOT_MAX?Math.floor(s.slots):0; s.budget=BUDGETS.indexOf(s.budget)>=0?s.budget:0;
   if(!(s.timer===0||s.timer===10||s.timer===20)) s.timer=null;
   s.jokers=s.jokers!==false;
   s.auction=s.auction==='sealed'?'sealed':'open'; s.events=!!s.events; s.teams=!!s.teams;
